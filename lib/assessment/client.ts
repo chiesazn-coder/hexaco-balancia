@@ -10,6 +10,17 @@ const entries = new Map<string, Entry>();
 const EVENT = "assessment-backup-change";
 function emit() { if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT)); }
 function readLocal(key: string) { try { return localStorage.getItem(key); } catch { return null; } }
+// Identifies this browser so a backup whose response was lost is not mistaken for another device.
+let deviceIdCache: string | undefined;
+function deviceId() {
+  if (deviceIdCache) return deviceIdCache;
+  const stored = readLocal("assessmentDeviceId");
+  if (stored && /^[A-Za-z0-9-]{16,64}$/.test(stored)) return (deviceIdCache = stored);
+  deviceIdCache = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID()
+    : Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+  try { localStorage.setItem("assessmentDeviceId", deviceIdCache); } catch { /* Kept for this page load. */ }
+  return deviceIdCache;
+}
 function persist(entry: Entry) {
   try {
     const key = backupKey(entry.uid, entry.test);
@@ -62,7 +73,7 @@ async function flush(entry: Entry): Promise<void> {
   const raw = entry.raw;
   entry.running = (async () => {
     try {
-      const result = await assessmentRequest(entry.uid, entry.test, "progress", "PUT", { revision: entry.revision, data: JSON.parse(raw) });
+      const result = await assessmentRequest(entry.uid, entry.test, "progress", "PUT", { revision: entry.revision, data: JSON.parse(raw), deviceId: deviceId() });
       if (entry.stopped) return;
       entry.revision = result.revision;
       entry.dirty = entry.raw !== raw;
@@ -94,7 +105,11 @@ export async function restoreBackup(uid: string, test: TestId) {
   if (entry.running) await entry.running;
   try {
     const remote = await assessmentRequest(uid, test, "progress");
-    if (entry.dirty && entry.raw !== null && remote.revision > entry.revision && JSON.stringify(remote.data) !== entry.raw) {
+    // A newer server copy written by this same browser came from a backup whose response was lost;
+    // the device copy is newer, so keep it (the next backup overwrites the server copy). A server copy
+    // saved before device IDs existed (deviceId null) is treated the same way.
+    const sameDevice = remote.deviceId === null || remote.deviceId === deviceId();
+    if (entry.dirty && entry.raw !== null && remote.revision > entry.revision && JSON.stringify(remote.data) !== entry.raw && !sameDevice) {
       entry.warning = "Ada cadangan berbeda di server dan perangkat ini. Hubungi pengawas sebelum melanjutkan; jangan hapus data browser.";
       entry.stopped = true;
       emit();

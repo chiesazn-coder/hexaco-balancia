@@ -10,7 +10,7 @@ export async function GET(request: Request, { params }: { params: { test: string
     const { identity, test } = await authenticate(request, params.test);
     context.uid = identity.uid;
     const draft = (await progressRef(adminDb(), identity.uid, test).get()).data();
-    return json({ revision: draft?.revision ?? 0, data: draft ? JSON.parse(draft.payload) : null });
+    return json({ revision: draft?.revision ?? 0, data: draft ? JSON.parse(draft.payload) : null, deviceId: draft?.deviceId ?? null });
   } catch (error) { return failure(error, context); }
 }
 export async function PUT(request: Request, { params }: { params: { test: string } }) {

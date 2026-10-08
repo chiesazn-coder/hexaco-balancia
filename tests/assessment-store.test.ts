@@ -137,6 +137,28 @@ describe("API asesmen (Firestore Emulator)", { skip: !emulator && "FIRESTORE_EMU
     await rejects(saveDraft(db, uid, "papi", { revision: 2, data: draft }), 409);
   });
 
+  test("respons hilang lalu kandidat lanjut menjawab di perangkat yang sama: diterima", async () => {
+    const uid = await candidate();
+    const phone = "11111111-2222-3333-4444-555555555555";
+    const laptop = "66666666-7777-8888-9999-000000000000";
+    const answered = (n: number) => ({ answers: papi().map((v, i) => (i < n ? v : null)), startedAt: null });
+    assert.deepEqual(await saveDraft(db, uid, "papi", { revision: 0, data: answered(5), deviceId: phone }), { revision: 1 });
+    // Respons revisi 1 tidak sampai ke HP; HP masih mengira revisi 0 dan sudah menjawab lebih banyak.
+    assert.deepEqual(await saveDraft(db, uid, "papi", { revision: 0, data: answered(8), deviceId: phone }), { revision: 2 });
+    assert.equal((await progressRef(db, uid, "papi").get()).data()?.deviceId, phone);
+    // Perangkat lain dengan revisi lama tetap ditolak, begitu juga klien lama tanpa deviceId.
+    await rejects(saveDraft(db, uid, "papi", { revision: 0, data: answered(3), deviceId: laptop }), 409);
+    await rejects(saveDraft(db, uid, "papi", { revision: 0, data: answered(3) }), 409);
+    await rejects(saveDraft(db, uid, "papi", { revision: 2, data: answered(9), deviceId: "pendek" }), 400);
+  });
+
+  test("cadangan lama tanpa deviceId: klien baru dengan revisi lama tetap diterima", async () => {
+    const uid = await candidate();
+    const answered = (n: number) => ({ answers: papi().map((v, i) => (i < n ? v : null)), startedAt: null });
+    assert.deepEqual(await saveDraft(db, uid, "papi", { revision: 0, data: answered(5) }), { revision: 1 });
+    assert.deepEqual(await saveDraft(db, uid, "papi", { revision: 0, data: answered(8), deviceId: "11111111-2222-3333-4444-555555555555" }), { revision: 2 });
+  });
+
   test("cadangan tidak valid ditolak", async () => {
     const uid = await candidate();
     await rejects(saveDraft(db, uid, "papi", { revision: 0, data: { answers: ["x"] } }), 400);

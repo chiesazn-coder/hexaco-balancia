@@ -10,6 +10,8 @@ import { calculateAll } from "../hexaco/calculator";
 import type { Response as HexacoAnswers } from "../types/hexaco";
 import { HttpError } from "./assessment-http";
 
+export const validDeviceId = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9-]{16,64}$/.test(value);
+
 export function progressRef(db: Firestore, uid: string, test: TestId) {
   return db.doc(`assessmentProgress/${uid}/tests/${test}`);
 }
@@ -79,10 +81,12 @@ export async function submitAssessment(db: Firestore, uid: string, test: TestId,
 }
 
 export async function saveDraft(db: Firestore, uid: string, test: TestId, body: unknown) {
-  if (!isRecord(body) || Object.keys(body).some(k => !["revision", "data"].includes(k)) ||
-    !Number.isInteger(body.revision) || Number(body.revision) < 0 || !validDraft(test, body.data)) {
+  if (!isRecord(body) || Object.keys(body).some(k => !["revision", "data", "deviceId"].includes(k)) ||
+    !Number.isInteger(body.revision) || Number(body.revision) < 0 || !validDraft(test, body.data) ||
+    (body.deviceId !== undefined && !validDeviceId(body.deviceId))) {
     throw new HttpError(400, "Cadangan tidak valid.");
   }
+  const deviceId = body.deviceId as string | undefined;
   const ref = progressRef(db, uid, test);
   return db.runTransaction(async tx => {
     // Two reads per backup (Spark quota). Profile completeness is enforced on submit; HEXACO also
@@ -96,8 +100,15 @@ export async function saveDraft(db: Firestore, uid: string, test: TestId, body: 
     const payload = JSON.stringify(body.data);
     // A retried backup with an identical payload is safe even if its response was lost.
     if (current.data()?.payload === payload) return { revision };
-    if (revision !== body.revision) throw new HttpError(409, "Ada progres lain yang lebih baru. Jangan lanjut di dua tab/perangkat; hubungi pengawas sebelum memuat ulang.");
-    tx.set(ref, { candidateId: uid, test, payload, revision: revision + 1, updatedAt: FieldValue.serverTimestamp(), createdAt: current.data()?.createdAt ?? FieldValue.serverTimestamp() });
+    // A stale revision from the same browser means an earlier response was lost (weak signal); that
+    // browser's copy is the newest, so accept it. Only a different device is a real conflict. Drafts
+    // saved before device IDs existed get the same benefit (a lost response is far likelier than two devices).
+    const sameDevice = !!deviceId && [deviceId, undefined].includes(current.data()?.deviceId);
+    if (revision !== body.revision && !sameDevice) throw new HttpError(409, "Ada progres lain yang lebih baru. Jangan lanjut di dua tab/perangkat; hubungi pengawas sebelum memuat ulang.");
+    tx.set(ref, {
+      candidateId: uid, test, payload, revision: revision + 1, ...(deviceId ? { deviceId } : {}),
+      updatedAt: FieldValue.serverTimestamp(), createdAt: current.data()?.createdAt ?? FieldValue.serverTimestamp(),
+    });
     return { revision: revision + 1 };
   });
 }
