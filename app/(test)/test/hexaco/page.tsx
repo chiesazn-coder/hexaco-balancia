@@ -7,7 +7,7 @@ import { HEXACO_QUESTIONS } from "@/lib/hexaco/questions";
 import type { Response } from "@/lib/types/hexaco";
 import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import { User, onAuthStateChanged } from "firebase/auth";
-import { doc, getDocFromServer as getDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 

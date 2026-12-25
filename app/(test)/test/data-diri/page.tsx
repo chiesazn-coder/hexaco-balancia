@@ -18,7 +18,7 @@ import { auth, db } from "@/lib/firebase";
 import { guardRedirect } from "@/lib/navigation/guards";
 import { wizardStepStates } from "@/lib/assessment/wizard-status";
 import { User, onAuthStateChanged, signOut } from "firebase/auth";
-import { doc, getDocFromServer } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import IdentitasStep from "./steps/IdentitasStep";
@@ -82,7 +82,7 @@ export default function DataDiriPage() {
         return;
       }
       try {
-        const profile = await getDocFromServer(doc(db, "hexacoCandidates", currentUser.uid));
+        const profile = await getDoc(doc(db, "hexacoCandidates", currentUser.uid));
         if (!active) return;
         const target = guardRedirect("data-diri", { signedIn: true, profileComplete: isProfileComplete(profile.data()) });
         if (target) {
@@ -90,7 +90,7 @@ export default function DataDiriPage() {
           return;
         }
         if (!currentUser.email) throw new Error("Akun ini tidak memiliki email. Silakan masuk dengan akun email atau Google.");
-        const existing = await getDocFromServer(doc(db, "personalDataSessions", currentUser.uid));
+        const existing = await getDoc(doc(db, "personalDataSessions", currentUser.uid));
         if (!active) return;
         if (existing.exists()) {
           if (!isCompletedSession("data-diri", existing.data(), currentUser.uid)) throw new Error("Data diri perlu diperiksa tim HCGA.");

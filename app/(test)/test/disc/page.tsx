@@ -8,7 +8,7 @@ import { auth, db } from "@/lib/firebase";
 import { DISC_GROUPS, DISC_TOTAL_GROUPS } from "@/lib/disc/questions";
 import type { DiscAnswer, DiscStatementNo } from "@/lib/types/disc";
 import { User, onAuthStateChanged } from "firebase/auth";
-import { doc, getDocFromServer as getDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";

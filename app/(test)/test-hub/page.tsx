@@ -6,7 +6,7 @@ import { guardRedirect } from "@/lib/navigation/guards";
 import { ArrowRightIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import { CheckIcon } from "@heroicons/react/24/solid";
 import { onAuthStateChanged } from "firebase/auth";
-import { doc, getDocFromServer } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { VISIBLE_SUB_TESTS, SubTestStatus, loadTestStatuses } from "../subtests";
@@ -30,7 +30,7 @@ export default function TestHubPage() {
 
       try {
         // Sesi login tersimpan di browser, jadi hub bisa dibuka tanpa melewati login/profil.
-        const profile = await getDocFromServer(doc(db, "hexacoCandidates", currentUser.uid));
+        const profile = await getDoc(doc(db, "hexacoCandidates", currentUser.uid));
         if (!active) return;
         const profileTarget = guardRedirect("test-hub", { signedIn: true, profileComplete: isProfileComplete(profile.data()) });
         if (profileTarget) {

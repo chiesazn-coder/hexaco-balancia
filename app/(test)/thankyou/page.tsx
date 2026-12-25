@@ -2,7 +2,7 @@
 
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { doc, getDocFromServer as getDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";

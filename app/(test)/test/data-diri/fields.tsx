@@ -42,7 +42,7 @@ export function Section({ title, description, icon: IconComponent, children }: {
 }
 
 // Dua kolom di desktop (>= 1024px), satu kolom di layar sempit.
-export const Grid = ({ children }: { children: ReactNode }) => <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2">{children}</div>;
+export const Grid = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">{children}</div>;
 
 function Label({ text, required }: { text: string; required?: boolean }) {
   return (
