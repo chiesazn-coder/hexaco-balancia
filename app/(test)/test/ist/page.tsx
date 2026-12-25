@@ -9,7 +9,7 @@ import { ME_WORDS, type OptionKey } from "@/lib/ist/questions";
 import type { IstAnswers } from "@/lib/ist/scorer";
 import { IST_SUBTESTS, createEmptyAnswers, type IstSubtest } from "@/lib/ist/subtests";
 import { User, onAuthStateChanged } from "firebase/auth";
-import { doc, getDocFromServer as getDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";

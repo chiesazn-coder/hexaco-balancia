@@ -4,7 +4,7 @@ import { backupKey } from "@/lib/assessment/client";
 import { isCompletedSession } from "@/lib/assessment/validation";
 import { db } from "@/lib/firebase";
 import { ArrowRightIcon, DocumentTextIcon } from "@heroicons/react/24/outline";
-import { doc, getDocFromServer } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import { useEffect, useState } from "react";
 
 // Formulir Data Diri: opsional dan bukan bagian dari rangkaian tes (tidak dihitung, tidak bernomor).
@@ -26,7 +26,7 @@ export function useDataDiriStatus(uid: string | null): DataDiriStatus {
     if (!uid) return;
     let active = true;
     setStatus(hasDataDiriDraft(uid) ? "draft" : "not_started");
-    getDocFromServer(doc(db, "personalDataSessions", uid))
+    getDoc(doc(db, "personalDataSessions", uid))
       .then((snapshot) => {
         if (active && isCompletedSession("data-diri", snapshot.data(), uid)) setStatus("submitted");
       })

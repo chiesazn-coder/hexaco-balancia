@@ -4,7 +4,7 @@ import { auth, db } from "@/lib/firebase";
 import { GRID } from "@/lib/kraepelin/grid";
 import type { KraepelinScore } from "@/lib/kraepelin/scorer";
 import { User, onAuthStateChanged } from "firebase/auth";
-import { doc, getDocFromServer as getDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";

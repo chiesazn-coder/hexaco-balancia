@@ -9,7 +9,7 @@ import { LOVE_LANGUAGE_ITEMS, LOVE_LANGUAGE_TOTAL_ITEMS } from "@/lib/love-langu
 import type { LoveLanguageLetter } from "@/lib/types/love-language";
 import { CheckIcon } from "@heroicons/react/24/solid";
 import { User, onAuthStateChanged } from "firebase/auth";
-import { doc, getDocFromServer as getDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";

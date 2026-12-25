@@ -7,7 +7,7 @@ import { isProfileComplete } from "@/lib/assessment/profile";
 import { auth, db } from "@/lib/firebase";
 import { PAPI_QUESTIONS } from "@/lib/papi/questions";
 import { User, onAuthStateChanged } from "firebase/auth";
-import { doc, getDocFromServer as getDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";

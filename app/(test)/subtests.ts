@@ -1,7 +1,7 @@
 import type { TestStatus } from "@/lib/assessment/progress";
 import { isCompletedSession } from "@/lib/assessment/validation";
 import { db } from "@/lib/firebase";
-import { doc, getDocFromServer as getDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 
 export type SubTestStatus = TestStatus;
 

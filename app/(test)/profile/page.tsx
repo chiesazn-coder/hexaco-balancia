@@ -3,7 +3,7 @@
 import { auth, db } from "@/lib/firebase";
 import { UserIcon } from "@heroicons/react/24/outline";
 import { User, onAuthStateChanged } from "firebase/auth";
-import { doc, getDocFromServer as getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore/lite";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { guardRedirect } from "@/lib/navigation/guards";

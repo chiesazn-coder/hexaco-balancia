@@ -7,7 +7,7 @@ import { guardRedirect } from "@/lib/navigation/guards";
 import { ArrowRightIcon, ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import { onAuthStateChanged } from "firebase/auth";
-import { doc, getDocFromServer } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import DataDiriCard, { useDataDiriStatus } from "../DataDiriCard";
@@ -32,7 +32,7 @@ export default function BerandaPage() {
         return;
       }
       try {
-        const profile = await getDocFromServer(doc(db, "hexacoCandidates", currentUser.uid));
+        const profile = await getDoc(doc(db, "hexacoCandidates", currentUser.uid));
         if (!active) return;
         const target = guardRedirect("beranda", { signedIn: true, profileComplete: isProfileComplete(profile.data()) });
         if (target) {
