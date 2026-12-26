@@ -23,9 +23,11 @@ export default function ThankYouPage() {
     let active = true;
     let completed = false;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      // Setelah selesai, abaikan perubahan akun: signOut di bawah (user null), dan kandidat yang masuk lagi
+      // di tab lain untuk mengisi Biodata Lengkap (jangan ikut dikeluarkan).
+      if (completed) return;
       if (!currentUser) {
-        // signOut di bawah memicu callback ini lagi dengan user null; jangan diarahkan ke login.
-        if (!completed) router.replace("/login");
+        router.replace("/login");
         return;
       }
 
