@@ -20,8 +20,11 @@ export type StepState = { filled: boolean; hasIssue: boolean; complete: boolean 
 
 // Lengkap = tidak ada kesalahan di langkah itu dan minimal satu kolom terisi.
 export function wizardStepStates(form: PersonalDataForm, issues: PersonalDataIssue[]): StepState[] {
+  // Kotak "belum pernah bekerja" yang tidak dicentang bukan isian.
+  const values: PersonalDataForm = form.pekerjaan.belumPernahBekerja
+    ? form : { ...form, pekerjaan: { ...form.pekerjaan, belumPernahBekerja: null as never } };
   return STEP_KEYS.map((keys, step) => {
-    const filled = keys.some((key) => hasAnyValue(form[key]));
+    const filled = keys.some((key) => hasAnyValue(values[key]));
     const hasIssue = issues.some((issue) => issue.step === step);
     return { filled, hasIssue, complete: filled && !hasIssue };
   });

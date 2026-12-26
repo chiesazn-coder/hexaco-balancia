@@ -46,6 +46,7 @@ describe("status langkah Data Diri", () => {
     const states = wizardStepStates(form, personalDataIssues(form));
     assert.deepEqual(states[0], { filled: true, hasIssue: true, complete: false });
     assert.deepEqual(states[1], { filled: false, hasIssue: true, complete: false });
+    assert.equal(states[3].filled, false, "Pekerjaan belum disentuh");
     assert.deepEqual(states[2], { filled: true, hasIssue: false, complete: true });
     assert.ok(wizardStepStates(fullForm(), personalDataIssues(fullForm())).every((state) => state.complete));
   });
