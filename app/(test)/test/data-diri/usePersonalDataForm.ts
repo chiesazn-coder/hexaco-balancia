@@ -125,10 +125,21 @@ export function usePersonalDataForm(stage: FormStage) {
     saveBackup(user.uid, stage, { step: stepRef.current, form: formRef.current });
   }, [user, stage]);
 
-  // Header meminta simpan draft sebelum pindah ke Beranda (lihat TestHeader).
+  // Simpan draft saat header memintanya (lihat TestHeader) dan saat halaman ditutup, disembunyikan, atau
+  // ditinggalkan. onBlur saja tidak cukup: Safari tidak memfokuskan tombol pilihan dan checkbox yang diklik.
   useEffect(() => {
+    const persistWhenHidden = () => {
+      if (document.visibilityState === "hidden") persist();
+    };
     window.addEventListener(SAVE_DATA_DIRI_DRAFT_EVENT, persist);
-    return () => window.removeEventListener(SAVE_DATA_DIRI_DRAFT_EVENT, persist);
+    window.addEventListener("pagehide", persist);
+    document.addEventListener("visibilitychange", persistWhenHidden);
+    return () => {
+      window.removeEventListener(SAVE_DATA_DIRI_DRAFT_EVENT, persist);
+      window.removeEventListener("pagehide", persist);
+      document.removeEventListener("visibilitychange", persistWhenHidden);
+      persist();
+    };
   }, [persist]);
 
   // Bar tombol bawah menempel di layar: saat kolom difokuskan (mis. keyboard HP muncul), browser menggulir
@@ -168,6 +179,7 @@ export function usePersonalDataForm(stage: FormStage) {
     setIsSubmitting(true);
     try {
       await submitAnswers(user.uid, stage, final);
+      formRef.current = null; // Sudah terkirim: jangan mencadangkan draft lagi.
       setView("done");
     } catch (caughtError) {
       console.error(caughtError);

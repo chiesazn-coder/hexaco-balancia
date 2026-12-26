@@ -141,7 +141,7 @@ export default function ProfilePage() {
           {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
           <button type="submit" disabled={isSaving || !isFormValid} className="w-full rounded-xl bg-primary px-5 py-3 font-semibold text-white transition hover:bg-[#052f68] focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60">
-            {isSaving ? "Menyimpan..." : "Lanjut ke Tes"}
+            {isSaving ? "Menyimpan..." : "Lanjut"}
           </button>
         </form>
       </div>
