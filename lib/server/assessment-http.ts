@@ -1,6 +1,6 @@
 import "server-only";
 import { adminAuth } from "./firebase-admin";
-import { isTestId } from "../assessment/validation";
+import { isFormTest, isTestId } from "../assessment/validation";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -12,9 +12,9 @@ export async function authenticate(request: Request, test: string) {
   try { return { identity: await adminAuth().verifyIdToken(token, true), test }; }
   catch { throw new HttpError(401, "Sesi tidak valid. Silakan masuk kembali."); }
 }
-// Data Diri is a long form; multi-byte text can exceed 64 KB (max ≈ 40 KB ASCII, ≈ 111 KB with 3-byte characters;
+// The candidate form is long; multi-byte text can exceed 64 KB (max ≈ 40 KB ASCII, ≈ 111 KB with 3-byte characters;
 // see tests/data-diri-limits.test.ts), so it gets 128 KB.
-export const bodyLimit = (test: string) => (test === "data-diri" ? 128000 : 64000);
+export const bodyLimit = (test: string) => (isFormTest(test) ? 128000 : 64000);
 export async function readBody(request: Request, maxBytes = 64000): Promise<unknown> {
   const reader = request.body?.getReader();
   if (!reader) throw new HttpError(400, "Data tidak tersedia.");

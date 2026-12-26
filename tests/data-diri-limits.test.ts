@@ -15,7 +15,7 @@ function maximalForm(ch: string): PersonalDataForm {
   const f = emptyPersonalData();
   f.identitas = {
     ...f.identitas,
-    namaLengkap: s(L.fullName), tempatLahir: s(L.name), namaPanggilan: s(L.name), alamatTetap: alamat(),
+    namaLengkap: s(L.fullName), tempatLahir: s(L.name), namaPanggilan: s(L.name), alamatTetap: alamat(), alamatDomisili: alamat(),
     teleponRumah: num, noHandphone: num, noBpjsKetenagakerjaan: num, noBpjsKesehatan: num, agama: s(L.short), golonganDarah: s(L.short),
     noKtp: num, masaBerlakuKtp: s(L.short), noNpwp: num, noSim: num, jenisSim: s(L.short), email: s(L.email),
     kontakDarurat: { namaLengkap: s(L.name), hubunganKeluarga: s(L.name), alamatTetap: alamat(), teleponRumah: num, noHandphone: num },
@@ -37,7 +37,7 @@ function maximalForm(ch: string): PersonalDataForm {
   };
   f.pekerjaan = {
     pengalaman: rows(MAKS_BARIS.pengalaman, () => ({ namaPerusahaan: s(L.name), dariTahun: s(L.short), sampaiTahun: s(L.short), jabatanTerakhir: s(L.name), gaji: 1_000_000_000_000, alasanBerhenti: s(L.note) })),
-    uraianTugas: s(L.answer), jumlahBawahan: 100_000, pernahMembuatPerubahan: yt(),
+    uraianTugas: s(L.answer), jumlahBawahan: 100_000, pernahMembuatPerubahan: yt(), belumPernahBekerja: false,
   };
   f.referensi = rows(MAKS_BARIS.referensi, () => ({ nama: s(L.name), jabatan: s(L.name), alamat: s(L.address) }));
   const semua = ["kantor", "pabrik", "proyek", "lapangan"] as const;
@@ -58,6 +58,7 @@ function maximalForm(ch: string): PersonalDataForm {
 }
 
 test("formulir Data Diri terbesar tetap di bawah batas body API, juga dengan karakter 3-byte", () => {
+  assert.equal(bodyLimit("biodata"), bodyLimit("data-diri"));
   for (const ch of ["a", "é", "€"]) {
     const form = maximalForm(ch);
     // Bila validator draft menolak, formulir uji ini tidak lagi maksimal/sah dan angka di bawah tidak bermakna.

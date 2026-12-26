@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { displayToIso, formatDateTyping, isoToDisplay } from "../lib/assessment/date-input";
 import { emptyPersonalData, personalDataIssues, prefillFromProfile } from "../lib/assessment/personal-data";
+import { fullForm } from "./fixtures/personal-data";
 import { hasAnyValue, wizardStepStates } from "../lib/assessment/wizard-status";
 
 describe("kolom tanggal HH/BB/TTTT", () => {
@@ -41,11 +42,13 @@ describe("status langkah Data Diri", () => {
 
   test("lengkap = tanpa kesalahan dan minimal satu kolom terisi", () => {
     const form = prefillFromProfile({ nama: "Budi" }, "budi@example.com");
-    form.pendidikan.palingPuas = "Lulus tepat waktu";
+    form.pendidikan = fullForm().pendidikan;
     const states = wizardStepStates(form, personalDataIssues(form));
     assert.deepEqual(states[0], { filled: true, hasIssue: true, complete: false });
-    assert.deepEqual(states[1], { filled: false, hasIssue: false, complete: false });
+    assert.deepEqual(states[1], { filled: false, hasIssue: true, complete: false });
+    assert.equal(states[3].filled, false, "Pekerjaan belum disentuh");
     assert.deepEqual(states[2], { filled: true, hasIssue: false, complete: true });
+    assert.ok(wizardStepStates(fullForm(), personalDataIssues(fullForm())).every((state) => state.complete));
   });
 
   test("formulir kosong: tidak ada langkah lengkap", () => {

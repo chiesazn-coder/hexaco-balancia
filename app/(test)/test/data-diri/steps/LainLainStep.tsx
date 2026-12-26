@@ -24,6 +24,18 @@ function Consent({ checked, onChange, text, error }: { checked: boolean; onChang
   );
 }
 
+// Pernyataan dan kedua persetujuan; dipakai juga oleh halaman Data Awal.
+export function Persetujuan({ form, update, issues }: StepProps) {
+  const p = form.pernyataan;
+  return (
+    <>
+      <p className="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">{DECLARATION}</p>
+      <Consent checked={p.setujuKebenaranData} text={CONSENT_TRUTH} error={fieldError(issues, "Pernyataan kebenaran data", p.setujuKebenaranData)} onChange={(v) => update((f) => { f.pernyataan.setujuKebenaranData = v; })} />
+      <Consent checked={p.setujuPemrosesanData} text={CONSENT_PDP} error={fieldError(issues, "Persetujuan pemrosesan data pribadi", p.setujuPemrosesanData)} onChange={(v) => update((f) => { f.pernyataan.setujuPemrosesanData = v; })} />
+    </>
+  );
+}
+
 export default function LainLainStep({ form, update, issues }: StepProps) {
   const l = form.lainLain;
   const p = form.pernyataan;
@@ -32,6 +44,8 @@ export default function LainLainStep({ form, update, issues }: StepProps) {
       <Section title="Kesehatan & Reputasi" description="Riwayat kesehatan Anda dan keluarga." icon={ShieldCheckIcon}>
         <YaTidakField
           label="Apakah Saudara pernah sakit keras/dirawat di rumah sakit?"
+          required
+          error={issues.includes("Pernah sakit keras")}
           detailLabel="Sakit apa dan kapan"
           value={l.pernahSakitKeras}
           onChange={(v) => update((f) => { f.lainLain.pernahSakitKeras = v; })}
@@ -39,18 +53,18 @@ export default function LainLainStep({ form, update, issues }: StepProps) {
         <TextAreaField label="Gangguan jasmani yang dimiliki (bila ada)" value={l.gangguanJasmani} rows={2} onChange={(v) => update((f) => { f.lainLain.gangguanJasmani = v; })} />
         <YaTidakField
           label="Apakah kesehatan keluarga Saudara dalam keadaan baik?"
+          required
+          error={issues.includes("Kesehatan keluarga")}
           detailLabel="Keterangan bila tidak"
           detailWhen={false}
           value={l.kesehatanKeluargaBaik}
           onChange={(v) => update((f) => { f.lainLain.kesehatanKeluargaBaik = v; })}
         />
-        <TextAreaField label="Bagaimana reputasi Saudara di lingkungan tempat tinggal/kerja?" value={l.reputasi} rows={2} onChange={(v) => update((f) => { f.lainLain.reputasi = v; })} />
+        <TextAreaField label="Bagaimana reputasi Saudara di lingkungan tempat tinggal/kerja?" value={l.reputasi} required error={fieldError(issues, "Reputasi", l.reputasi.trim())} rows={2} onChange={(v) => update((f) => { f.lainLain.reputasi = v; })} />
       </Section>
 
       <Section title="Pernyataan" description="Baca, lalu centang kedua pernyataan sebelum mengirim." icon={DocumentCheckIcon}>
-        <p className="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">{DECLARATION}</p>
-        <Consent checked={p.setujuKebenaranData} text={CONSENT_TRUTH} error={fieldError(issues, "Pernyataan kebenaran data", p.setujuKebenaranData)} onChange={(v) => update((f) => { f.pernyataan.setujuKebenaranData = v; })} />
-        <Consent checked={p.setujuPemrosesanData} text={CONSENT_PDP} error={fieldError(issues, "Persetujuan pemrosesan data pribadi", p.setujuPemrosesanData)} onChange={(v) => update((f) => { f.pernyataan.setujuPemrosesanData = v; })} />
+        <Persetujuan form={form} update={update} issues={issues} />
         <TextField label="Nama jelas" required value={p.namaJelas} max={LIMITS.fullName} placeholder="Sesuai KTP" error={fieldError(issues, "Nama jelas", p.namaJelas.trim())} onChange={(v) => update((f) => { f.pernyataan.namaJelas = v; })} />
         <Grid>
           <TextField label="Kota" value={p.kota} max={LIMITS.short} onChange={(v) => update((f) => { f.pernyataan.kota = v; })} />

@@ -6,7 +6,7 @@ import { WIZARD_STEPS } from "@/lib/assessment/personal-data";
 
 // Nama pendek langkah untuk navigasi dan judul halaman, beserta keterangan satu baris.
 export const STEP_INFO = [
-  { label: "Identitas Diri", description: "Isi sesuai KTP. Beberapa kolom sudah terisi dari profil Anda; periksa dan ubah bila berbeda." },
+  { label: "Identitas Diri", description: "Isi sesuai KTP. Beberapa kolom sudah terisi dari Data Awal; periksa dan ubah bila berbeda." },
   { label: "Keluarga", description: "Data pasangan, anak, orang tua, saudara kandung, dan lingkungan tempat tinggal." },
   { label: "Pendidikan", description: "Riwayat sekolah, kursus, dan kemampuan bahasa asing." },
   { label: "Pekerjaan", description: "Pengalaman kerja dan tanggung jawab Anda sebelumnya." },
@@ -89,7 +89,7 @@ export function StepSidebar({ step, statuses, completeCount, onSelect }: NavProp
   return (
     <aside className="hidden lg:block">
       <nav aria-label="Langkah formulir" className="sticky top-6 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,.04),0_12px_32px_rgba(15,23,42,.05)]">
-        <h2 className="text-lg font-bold text-slate-900">Data Diri Calon Karyawan</h2>
+        <h2 className="text-lg font-bold text-slate-900">Biodata Lengkap</h2>
         <p className="mt-1 text-sm text-slate-500">{completeCount + " dari " + WIZARD_STEPS + " langkah lengkap"}</p>
         <div className="mt-4"><ProgressBar completeCount={completeCount} /></div>
         <div className="-mx-3 mt-5"><StepList step={step} statuses={statuses} onSelect={onSelect} /></div>
@@ -146,7 +146,7 @@ export function StepMobileNav({ step, statuses, completeCount, onSelect }: NavPr
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200" aria-hidden="true" />
             <div className="mb-2 flex items-center justify-between gap-3 px-1">
               <div>
-                <h2 id="daftar-langkah-judul" className="text-base font-bold text-slate-900">Data Diri Calon Karyawan</h2>
+                <h2 id="daftar-langkah-judul" className="text-base font-bold text-slate-900">Biodata Lengkap</h2>
                 <p className="text-sm text-slate-500">{completeCount + " dari " + WIZARD_STEPS + " langkah lengkap"}</p>
               </div>
               <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Tutup daftar langkah" className="grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100">

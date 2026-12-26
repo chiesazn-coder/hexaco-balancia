@@ -8,7 +8,7 @@ import { progressRef, saveDraft, submitAssessment } from "../lib/server/assessme
 import { HttpError, authenticate, bodyLimit, failure, readBody, routeContext } from "../lib/server/assessment-http";
 import { isCompletedSession } from "../lib/assessment/validation";
 import { emptyPersonalData } from "../lib/assessment/personal-data";
-import { completeForm } from "./fixtures/personal-data";
+import { completeForm, fullForm } from "./fixtures/personal-data";
 import { IST_SUBTESTS } from "../lib/ist/subtests";
 import { scoreIst, type IstAnswers } from "../lib/ist/scorer";
 import { GRID } from "../lib/kraepelin/grid";
@@ -289,6 +289,43 @@ describe("Data Diri (Firestore Emulator)", { skip: !emulator && "FIRESTORE_EMULA
     await submitAssessment(db, uid, "data-diri", { answers: completeForm() }, EMAIL);
     assert.equal((await progressRef(db, uid, "data-diri").get()).exists, false);
     await rejects(saveDraft(db, uid, "data-diri", { revision: 1, data: draft }), 409);
+  });
+
+  test("Biodata Lengkap: hanya setelah Data Awal, melengkapi dokumen yang sama, lalu terkunci", async () => {
+    const uid = await candidate();
+    const ref = db.doc(`personalDataSessions/${uid}`);
+    await rejects(submitAssessment(db, uid, "biodata", { answers: fullForm() }, EMAIL), 409);
+    assert.equal((await ref.get()).exists, false);
+
+    await submitAssessment(db, uid, "data-diri", { answers: completeForm() }, EMAIL);
+    const first = (await ref.get()).data()!;
+    assert.equal(isCompletedSession("biodata", first, uid), false);
+
+    const draft = { step: 4, form: fullForm() };
+    assert.deepEqual(await saveDraft(db, uid, "biodata", { revision: 0, data: draft }), { revision: 1 });
+    await rejects(submitAssessment(db, uid, "biodata", { answers: completeForm() }, EMAIL), 400);
+    await rejects(submitAssessment(db, uid, "biodata", { answers: fullForm("lain@example.com") }, EMAIL), 400);
+    assert.deepEqual(await submitAssessment(db, uid, "biodata", { answers: fullForm() }, EMAIL), { completed: true, alreadySubmitted: false });
+
+    const saved = (await ref.get()).data()!;
+    assert.ok(isCompletedSession("data-diri", saved, uid) && isCompletedSession("biodata", saved, uid));
+    assert.equal(saved.referensi.length, 1);
+    assert.equal(saved.candidateId, uid);
+    assert.ok(saved.submittedAt.isEqual(first.submittedAt), "waktu Data Awal tidak berubah");
+    assert.equal((await progressRef(db, uid, "biodata").get()).exists, false);
+
+    const changed = fullForm(); changed.identitas.tempatLahir = "Bandung";
+    assert.equal((await submitAssessment(db, uid, "biodata", { answers: changed }, EMAIL)).alreadySubmitted, true);
+    assert.equal((await ref.get()).data()!.identitas.tempatLahir, "Jakarta");
+    await rejects(saveDraft(db, uid, "biodata", { revision: 1, data: draft }), 409);
+  });
+
+  test("Data Diri lama tanpa kolom baru dapat dilanjutkan ke Biodata Lengkap", async () => {
+    const uid = await candidate();
+    const old = completeForm() as unknown as { identitas: Record<string, unknown>; pekerjaan: Record<string, unknown> };
+    delete old.identitas.alamatDomisili; delete old.pekerjaan.belumPernahBekerja;
+    await db.doc(`personalDataSessions/${uid}`).set({ ...old, candidateId: uid, hasSubmitted: true, submittedAt: new Date(), schemaVersion: 1 });
+    assert.equal((await submitAssessment(db, uid, "biodata", { answers: fullForm() }, EMAIL)).alreadySubmitted, false);
   });
 });
 

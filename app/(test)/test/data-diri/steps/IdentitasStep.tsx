@@ -15,6 +15,43 @@ const STATUS: { value: StatusPerkawinan; label: string }[] = [
 ];
 const SEUMUR_HIDUP = "Seumur Hidup";
 
+// Dipakai juga oleh halaman Data Awal.
+export function AgamaField({ form, update, issues }: StepProps) {
+  const { agama } = form.identitas;
+  return (
+    <div>
+      <TextField label="Agama" required value={agama} max={LIMITS.short} list="daftar-agama" placeholder="Pilih atau ketik agama" error={fieldError(issues, "Agama", agama.trim())} onChange={(v) => update((f) => { f.identitas.agama = v; })} />
+      <datalist id="daftar-agama">{AGAMA.map((value) => <option key={value} value={value} />)}</datalist>
+    </div>
+  );
+}
+
+export function AlamatDomisiliField({ form, update, issues }: StepProps) {
+  const { alamatTetap, alamatDomisili } = form.identitas;
+  return (
+    <div>
+      <TextAreaField
+        label="Alamat domisili"
+        required
+        value={alamatDomisili.alamat}
+        max={LIMITS.address}
+        rows={2}
+        placeholder="Tempat tinggal Anda saat ini"
+        error={fieldError(issues, "Alamat domisili (minimal 5 karakter)", alamatDomisili.alamat.trim())}
+        onChange={(v) => update((f) => { f.identitas.alamatDomisili.alamat = v; })}
+      />
+      <button
+        type="button"
+        disabled={alamatTetap.alamat.trim() === ""}
+        onClick={() => update((f) => { f.identitas.alamatDomisili = { ...f.identitas.alamatTetap }; })}
+        className="mt-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-primary transition hover:border-primary focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:border-slate-300"
+      >
+        Salin dari alamat KTP
+      </button>
+    </div>
+  );
+}
+
 export default function IdentitasStep({ form, update, issues }: StepProps) {
   const i = form.identitas;
   const k = i.kontakDarurat;
@@ -28,7 +65,7 @@ export default function IdentitasStep({ form, update, issues }: StepProps) {
           value={i.namaLengkap}
           max={LIMITS.fullName}
           placeholder="Sesuai KTP, tanpa gelar"
-          hint="Terisi dari profil Anda. Tulis gelar di langkah Pendidikan."
+          hint="Terisi dari Data Awal. Tulis gelar di langkah Pendidikan."
           error={err("Nama lengkap", i.namaLengkap.trim())}
           onChange={(v) => update((f) => { f.identitas.namaLengkap = v; })}
         />
@@ -58,9 +95,11 @@ export default function IdentitasStep({ form, update, issues }: StepProps) {
             error={err("Tanggal lahir (usia 15–70 tahun)", i.tanggalLahir)}
             onChange={(v) => update((f) => { f.identitas.tanggalLahir = v; })}
           />
-          <TextField label="Agama" value={i.agama} max={LIMITS.short} list="daftar-agama" placeholder="Pilih atau ketik agama" onChange={(v) => update((f) => { f.identitas.agama = v; })} />
+          <AgamaField form={form} update={update} issues={issues} />
           <SelectField
             label="Status pernikahan"
+            required
+            error={err("Status pernikahan", i.statusPerkawinan ?? "")}
             value={i.statusPerkawinan}
             options={STATUS}
             placeholder="Pilih status"
@@ -86,22 +125,25 @@ export default function IdentitasStep({ form, update, issues }: StepProps) {
             />
           )}
         </Grid>
-        <datalist id="daftar-agama">{AGAMA.map((agama) => <option key={agama} value={agama} />)}</datalist>
       </Section>
 
-      <Section title="Alamat & Kontak" description="Tempat tinggal tetap dan nomor yang aktif." icon={MapPinIcon}>
+      <Section title="Alamat & Kontak" description="Alamat KTP, tempat tinggal saat ini, dan nomor yang aktif." icon={MapPinIcon}>
         <TextAreaField
-          label="Alamat tetap"
+          label="Alamat sesuai KTP"
           required
           value={i.alamatTetap.alamat}
           max={LIMITS.address}
           rows={2}
           placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota"
-          error={err("Alamat tetap (minimal 5 karakter)", i.alamatTetap.alamat.trim())}
+          error={err("Alamat sesuai KTP (minimal 5 karakter)", i.alamatTetap.alamat.trim())}
           onChange={(v) => update((f) => { f.identitas.alamatTetap.alamat = v; })}
         />
         <Grid>
-          <NumberIdField label="Kode pos" value={i.alamatTetap.kodePos} placeholder="5 digit" error={err("Kode pos (5 digit)", i.alamatTetap.kodePos)} onChange={(v) => update((f) => { f.identitas.alamatTetap.kodePos = v; })} />
+          <NumberIdField label="Kode pos sesuai KTP" value={i.alamatTetap.kodePos} placeholder="5 digit" error={err("Kode pos (5 digit)", i.alamatTetap.kodePos)} onChange={(v) => update((f) => { f.identitas.alamatTetap.kodePos = v; })} />
+        </Grid>
+        <AlamatDomisiliField form={form} update={update} issues={issues} />
+        <Grid>
+          <NumberIdField label="Kode pos domisili" value={i.alamatDomisili.kodePos} placeholder="5 digit" error={err("Alamat domisili: kode pos (5 digit)", i.alamatDomisili.kodePos)} onChange={(v) => update((f) => { f.identitas.alamatDomisili.kodePos = v; })} />
           <NumberIdField label="Nomor telepon rumah" tel value={i.teleponRumah} placeholder="Opsional" error={err("Nomor telepon rumah", i.teleponRumah)} onChange={(v) => update((f) => { f.identitas.teleponRumah = v; })} />
           <NumberIdField label="Nomor handphone" required tel value={i.noHandphone} placeholder="08xx atau +62" error={err("Nomor handphone (10–15 digit)", i.noHandphone)} onChange={(v) => update((f) => { f.identitas.noHandphone = v; })} />
           <TextField label="Email" required type="email" readOnly value={i.email} max={LIMITS.email} hint="Sesuai akun yang dipakai login." error={err("Email", i.email)} onChange={() => undefined} />

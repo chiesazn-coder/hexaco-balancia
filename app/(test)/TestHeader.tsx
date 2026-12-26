@@ -8,14 +8,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import ConfirmDialog from "./ConfirmDialog";
 import { HOME_PATH } from "@/lib/assessment/progress";
+import { BIODATA_PATH, DATA_DIRI_PATH } from "@/lib/navigation/guards";
 import { withNext } from "@/lib/navigation/next-path";
 import { SAVE_DATA_DIRI_DRAFT_EVENT } from "./test/data-diri/events";
 import { DATA_DIRI_WIDTH } from "./test/data-diri/layout-width";
 
 // Tes berwaktu: timer dihitung dari tenggat, jadi tetap berjalan walau peserta meninggalkan halaman.
 const TIMED_TESTS = ["/test/ist", "/test/kraepelin"];
-// Formulir Data Diri dibuka lewat link terpisah (bukan dari daftar tes), jadi tombolnya "Keluar".
-const DATA_DIRI_PATH = "/test/data-diri";
+// Formulir kandidat (Data Awal, Biodata Lengkap) dibuka dari beranda atau link (bukan dari daftar tes), jadi tombolnya "Keluar".
+const FORM_PATHS = [DATA_DIRI_PATH, BIODATA_PATH];
 
 export default function TestHeader() {
   const pathname = usePathname();
@@ -24,7 +25,7 @@ export default function TestHeader() {
   const [dialog, setDialog] = useState<"back" | "signOut" | null>(null);
   const closeDialog = useCallback(() => setDialog(null), []);
 
-  const isDataDiri = pathname === DATA_DIRI_PATH;
+  const isDataDiri = FORM_PATHS.includes(pathname);
   const showBack = pathname.startsWith("/test/") && !isDataDiri;
   const showSignOut = pathname === "/profile" || pathname === "/test-hub" || pathname === HOME_PATH || isDataDiri;
   const showHome = pathname === "/test-hub" || isDataDiri;
@@ -46,7 +47,7 @@ export default function TestHeader() {
     try {
       await signOut(auth);
       // Dari formulir Data Diri, login berikutnya langsung kembali ke formulir.
-      router.replace(isDataDiri ? withNext("/login", DATA_DIRI_PATH) : "/login");
+      router.replace(isDataDiri ? withNext("/login", pathname) : "/login");
     } catch (caughtError) {
       console.error(caughtError);
       setIsSigningOut(false);
@@ -57,8 +58,8 @@ export default function TestHeader() {
 
   return (
     <header className="border-b border-slate-200 bg-white">
-      {/* Formulir Data Diri: tepi header sejajar dengan sidebar dan kolom kanan formulir. */}
-      <div className={(isDataDiri ? DATA_DIRI_WIDTH : "mx-auto max-w-5xl px-5") + " flex items-center justify-between py-4"}>
+      {/* Biodata Lengkap: tepi header sejajar dengan sidebar dan kolom kanan formulir. */}
+      <div className={(pathname === BIODATA_PATH ? DATA_DIRI_WIDTH : "mx-auto max-w-5xl px-5") + " flex items-center justify-between py-4"}>
         <Link href={HOME_PATH} className="font-bold text-primary">PT BALANCIA</Link>
         <div className="flex items-center gap-1">
         {showHome && (

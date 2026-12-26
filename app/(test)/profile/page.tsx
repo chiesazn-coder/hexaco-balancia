@@ -97,7 +97,7 @@ export default function ProfilePage() {
       router.replace(guardRedirect("profile", { signedIn: true, profileComplete: true, next: readNextParam() })!);
     } catch (caughtError) {
       console.error(caughtError);
-      setError("Data diri gagal disimpan. Periksa koneksi Anda lalu coba kembali.");
+      setError("Profil gagal disimpan. Periksa koneksi Anda lalu coba kembali.");
       setIsSaving(false);
     }
   }
@@ -110,8 +110,8 @@ export default function ProfilePage() {
     <main className="mx-auto max-w-xl px-5 py-10 sm:py-14">
       <div className="rounded-3xl bg-white p-7 shadow-[0_18px_60px_rgba(6,59,130,.09)] sm:p-10">
         <div className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-primary"><UserIcon className="h-6 w-6" aria-hidden="true" /></div>
-        <h1 className="mt-6 text-3xl font-bold tracking-tight text-primary">Data Diri Peserta</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">Lengkapi informasi berikut sebelum melanjutkan ke asesmen.</p>
+        <h1 className="mt-6 text-3xl font-bold tracking-tight text-primary">Profil Singkat</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Lengkapi informasi berikut untuk memulai. Setelah ini Anda akan melengkapi Data Awal, lalu mengerjakan tes.</p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           <div>
@@ -141,7 +141,7 @@ export default function ProfilePage() {
           {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
           <button type="submit" disabled={isSaving || !isFormValid} className="w-full rounded-xl bg-primary px-5 py-3 font-semibold text-white transition hover:bg-[#052f68] focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60">
-            {isSaving ? "Menyimpan..." : "Lanjut ke Tes"}
+            {isSaving ? "Menyimpan..." : "Lanjut"}
           </button>
         </form>
       </div>

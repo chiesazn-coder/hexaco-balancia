@@ -1,6 +1,6 @@
 // Tujuan kembali setelah login/profil (?next=...). Hanya path internal yang ada di daftar izin yang diterima,
 // supaya parameter ini tidak bisa dipakai untuk mengalihkan kandidat ke situs lain (open redirect).
-export const NEXT_PATH_ALLOWLIST = ["/test/data-diri"] as const;
+export const NEXT_PATH_ALLOWLIST = ["/test/data-diri", "/test/biodata"] as const;
 
 export function safeNextPath(raw: string | null | undefined): string | null {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > 200) return null;

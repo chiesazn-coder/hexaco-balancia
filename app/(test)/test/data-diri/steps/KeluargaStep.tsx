@@ -27,12 +27,12 @@ export default function KeluargaStep({ form, update, issues }: StepProps) {
       <Section title="Istri/Suami" description="Diisi bila Anda sudah menikah." icon={HeartIcon}>
         {pasangan ? (
           <>
-            <TextField label="Nama lengkap" value={pasangan.namaLengkap} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.pasangan!.namaLengkap = v; })} />
+            <TextField label="Nama lengkap" value={pasangan.namaLengkap} required error={fieldError(issues, "Istri/suami: nama lengkap", pasangan.namaLengkap.trim())} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.pasangan!.namaLengkap = v; })} />
             <Grid>
-              <TextField label="Tempat lahir" value={pasangan.tempatLahir} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.pasangan!.tempatLahir = v; })} />
-              <DateField label="Tanggal lahir" value={pasangan.tanggalLahir} onChange={(v) => update((f) => { f.keluarga.pasangan!.tanggalLahir = v; })} />
-              <TextField label="Pendidikan terakhir" value={pasangan.pendidikanTerakhir} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.pasangan!.pendidikanTerakhir = v; })} />
-              <TextField label="Pekerjaan" value={pasangan.pekerjaan} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.pasangan!.pekerjaan = v; })} />
+              <TextField label="Tempat lahir" value={pasangan.tempatLahir} required error={fieldError(issues, "Istri/suami: tempat lahir", pasangan.tempatLahir.trim())} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.pasangan!.tempatLahir = v; })} />
+              <DateField label="Tanggal lahir" value={pasangan.tanggalLahir} required error={fieldError(issues, "Istri/suami: tanggal lahir", pasangan.tanggalLahir.trim())} onChange={(v) => update((f) => { f.keluarga.pasangan!.tanggalLahir = v; })} />
+              <TextField label="Pendidikan terakhir" value={pasangan.pendidikanTerakhir} required error={fieldError(issues, "Istri/suami: pendidikan terakhir", pasangan.pendidikanTerakhir.trim())} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.pasangan!.pendidikanTerakhir = v; })} />
+              <TextField label="Pekerjaan" value={pasangan.pekerjaan} required error={fieldError(issues, "Istri/suami: pekerjaan", pasangan.pekerjaan.trim())} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.pasangan!.pekerjaan = v; })} />
             </Grid>
           </>
         ) : (
@@ -43,6 +43,7 @@ export default function KeluargaStep({ form, update, issues }: StepProps) {
       <Section title="Anak-anak" description="Anak kandung, mulai dari yang tertua." icon={UserGroupIcon}>
         <RowsField
           label="Data anak"
+          error={issues.includes("Data anak")}
           items={k.anak}
           max={MAKS_BARIS.anak}
           addLabel="Tambah anak"
@@ -55,24 +56,26 @@ export default function KeluargaStep({ form, update, issues }: StepProps) {
                 <TextField label="Tempat lahir" value={item.tempatLahir} max={LIMITS.name} onChange={(tempatLahir) => set({ ...item, tempatLahir })} />
                 <DateField label="Tanggal lahir" value={item.tanggalLahir} onChange={(tanggalLahir) => set({ ...item, tanggalLahir })} />
               </Grid>
-              <TextField label="Pendidikan" value={item.pendidikan} max={LIMITS.name} onChange={(pendidikan) => set({ ...item, pendidikan })} />
+              <TextField label="Pendidikan" placeholder="Mis. SD atau Belum sekolah" value={item.pendidikan} max={LIMITS.name} onChange={(pendidikan) => set({ ...item, pendidikan })} />
             </>
           )}
         />
       </Section>
 
       <Section title="Ibu Kandung" description="Nama dan kontak ibu kandung Anda." icon={UserIcon}>
-        <TextField label="Nama lengkap" value={k.ibuKandung.namaLengkap} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.ibuKandung.namaLengkap = v; })} />
-        <TextAreaField label="Alamat" value={k.ibuKandung.alamat.alamat} max={LIMITS.address} rows={2} onChange={(v) => update((f) => { f.keluarga.ibuKandung.alamat.alamat = v; })} />
+        <TextField label="Nama lengkap" value={k.ibuKandung.namaLengkap} required error={fieldError(issues, "Ibu kandung: nama lengkap", k.ibuKandung.namaLengkap.trim())} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.ibuKandung.namaLengkap = v; })} />
+        <TextAreaField label="Alamat" value={k.ibuKandung.alamat.alamat} required error={fieldError(issues, "Ibu kandung: alamat", k.ibuKandung.alamat.alamat.trim())} max={LIMITS.address} rows={2} onChange={(v) => update((f) => { f.keluarga.ibuKandung.alamat.alamat = v; })} />
         <Grid>
           <NumberIdField label="Kode pos" value={k.ibuKandung.alamat.kodePos} placeholder="5 digit" error={fieldError(issues, "Ibu kandung: kode pos (5 digit)", k.ibuKandung.alamat.kodePos)} onChange={(v) => update((f) => { f.keluarga.ibuKandung.alamat.kodePos = v; })} />
           <NumberIdField label="Nomor telepon" tel value={k.ibuKandung.noTelepon} placeholder="Opsional" error={fieldError(issues, "Ibu kandung: nomor telepon", k.ibuKandung.noTelepon)} onChange={(v) => update((f) => { f.keluarga.ibuKandung.noTelepon = v; })} />
         </Grid>
       </Section>
 
-      <Section title="Ayah & Saudara Kandung" description="Ayah, kakak, dan adik kandung Anda." icon={UsersIcon}>
+      <Section title="Ayah & Saudara Kandung" description="Wajib minimal 1 orang. Bila sudah meninggal, tulis Almarhum/Almarhumah di Pekerjaan/Pendidikan." icon={UsersIcon}>
         <RowsField
           label="Anggota keluarga"
+          required
+          error={issues.includes("Ayah & saudara kandung")}
           items={k.keluarga}
           max={MAKS_BARIS.keluarga}
           addLabel="Tambah anggota keluarga"
@@ -94,6 +97,8 @@ export default function KeluargaStep({ form, update, issues }: StepProps) {
       <Section title="Lingkungan" description="Bantuan, tanggungan, dan tempat tinggal saat ini." icon={HomeIcon}>
         <ChoiceField
           label="Apakah Saudara masih mendapat bantuan?"
+          required
+          error={issues.includes("Masih mendapat bantuan") ? (k.masihMendapatBantuan.ya === null ? "Wajib diisi." : "Lengkapi keterangan di bawah.") : undefined}
           value={k.masihMendapatBantuan.ya}
           options={[{ value: true, label: "Ya" }, { value: false, label: "Tidak" }]}
           onChange={(ya) => update((f) => {
@@ -102,23 +107,27 @@ export default function KeluargaStep({ form, update, issues }: StepProps) {
         />
         {k.masihMendapatBantuan.ya === true && (
           <>
-            <TextField label="Dari siapa" value={k.masihMendapatBantuan.dariSiapa} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.masihMendapatBantuan.dariSiapa = v; })} />
-            <TextAreaField label="Bentuk dan jumlahnya" value={k.masihMendapatBantuan.bentukDanJumlah} max={LIMITS.note} rows={2} onChange={(v) => update((f) => { f.keluarga.masihMendapatBantuan.bentukDanJumlah = v; })} />
+            <TextField label="Dari siapa" required value={k.masihMendapatBantuan.dariSiapa} max={LIMITS.name} onChange={(v) => update((f) => { f.keluarga.masihMendapatBantuan.dariSiapa = v; })} />
+            <TextAreaField label="Bentuk dan jumlahnya" required value={k.masihMendapatBantuan.bentukDanJumlah} max={LIMITS.note} rows={2} onChange={(v) => update((f) => { f.keluarga.masihMendapatBantuan.bentukDanJumlah = v; })} />
           </>
         )}
         <YaTidakField
           label="Apakah Saudara mempunyai tanggungan lain, selain istri/suami/anak sendiri?"
+          required
+          error={issues.includes("Tanggungan lain")}
           detailLabel="Untuk siapa dan berapa besarnya"
           value={k.tanggunganLain}
           onChange={(v) => update((f) => { f.keluarga.tanggunganLain = v; })}
         />
         <YaTidakField
           label="Apakah Saudara pernah meninggalkan keluarga?"
+          required
+          error={issues.includes("Pernah meninggalkan keluarga")}
           detailLabel="Untuk keperluan apa dan berapa lama"
           value={k.pernahMeninggalkanKeluarga}
           onChange={(v) => update((f) => { f.keluarga.pernahMeninggalkanKeluarga = v; })}
         />
-        <ChoiceField label="Status rumah yang Saudara tempati saat ini" value={k.statusRumah} options={STATUS_RUMAH} onChange={(v) => update((f) => { f.keluarga.statusRumah = v; })} />
+        <ChoiceField label="Status rumah yang Saudara tempati saat ini" required error={fieldError(issues, "Status rumah", k.statusRumah ?? "")} value={k.statusRumah} options={STATUS_RUMAH} onChange={(v) => update((f) => { f.keluarga.statusRumah = v; })} />
       </Section>
     </div>
   );

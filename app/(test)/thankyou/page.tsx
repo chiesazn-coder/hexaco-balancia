@@ -16,16 +16,18 @@ export default function ThankYouPage() {
   const router = useRouter();
   const [isVerified, setIsVerified] = useState(false);
   const [error, setError] = useState("");
-  // Pengingat Data Diri (opsional). Dibaca sebelum logout karena setelah logout data tidak bisa dibaca lagi.
+  // Pengingat Data Diri bagi kandidat yang memulai tes sebelum Data Diri diwajibkan. Dibaca sebelum logout karena setelah logout data tidak bisa dibaca lagi.
   const [dataDiriSubmitted, setDataDiriSubmitted] = useState(true);
 
   useEffect(() => {
     let active = true;
     let completed = false;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      // Setelah selesai, abaikan perubahan akun: signOut di bawah (user null), dan kandidat yang masuk lagi
+      // di tab lain untuk mengisi Biodata Lengkap (jangan ikut dikeluarkan).
+      if (completed) return;
       if (!currentUser) {
-        // signOut di bawah memicu callback ini lagi dengan user null; jangan diarahkan ke login.
-        if (!completed) router.replace("/login");
+        router.replace("/login");
         return;
       }
 
@@ -77,8 +79,8 @@ export default function ThankYouPage() {
         <p className="mt-5 leading-7 text-slate-600">Jawaban Anda telah berhasil disimpan. Tim HCGA PT Balancia akan menghubungi Anda untuk proses selanjutnya.</p>
         {!dataDiriSubmitted && (
           <div className="mt-8 rounded-2xl border border-[#f4c9b3] bg-[#fdf1ea] p-5 text-left">
-            <p className="font-semibold leading-6 text-slate-900">Satu langkah lagi: lengkapi Data Diri Anda untuk proses administrasi rekrutmen.</p>
-            <Link href={withNext("/login", "/test/data-diri")} className="mt-4 inline-block rounded-xl bg-accent px-5 py-3 text-sm font-bold text-white transition hover:bg-[#bf4821]">Lengkapi Data Diri</Link>
+            <p className="font-semibold leading-6 text-slate-900">Satu langkah lagi: lengkapi Data Awal Anda untuk proses administrasi rekrutmen.</p>
+            <Link href={withNext("/login", "/test/data-diri")} className="mt-4 inline-block rounded-xl bg-accent px-5 py-3 text-sm font-bold text-white transition hover:bg-[#bf4821]">Isi Data Awal</Link>
             <p className="mt-2 text-xs text-slate-500">Anda akan diminta masuk kembali.</p>
           </div>
         )}

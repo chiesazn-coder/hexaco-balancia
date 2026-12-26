@@ -294,26 +294,26 @@ const YA_TIDAK = [{ value: true, label: "Ya" }, { value: false, label: "Tidak" }
 
 // Pertanyaan Ya/Tidak dengan keterangan. `detailWhen` menentukan jawaban yang memunculkan keterangan;
 // keterangan dikosongkan bila jawaban berubah ke pilihan yang tidak memerlukannya.
-export function YaTidakField({ label, value, onChange, detailLabel, detailWhen = true }: {
-  label: string; value: YaTidak; onChange: (value: YaTidak) => void; detailLabel: string; detailWhen?: boolean;
+export function YaTidakField({ label, value, onChange, detailLabel, detailWhen = true, required, error }: {
+  label: string; required?: boolean; error?: boolean; value: YaTidak; onChange: (value: YaTidak) => void; detailLabel: string; detailWhen?: boolean;
 }) {
   return (
     <div className="space-y-4">
-      <ChoiceField label={label} value={value.ya} options={YA_TIDAK} onChange={(ya) => onChange({ ya, keterangan: ya === detailWhen ? value.keterangan : "" })} />
+      <ChoiceField label={label} required={required} error={error && value.ya === null ? "Wajib diisi." : undefined} value={value.ya} options={YA_TIDAK} onChange={(ya) => onChange({ ya, keterangan: ya === detailWhen ? value.keterangan : "" })} />
       {value.ya === detailWhen && (
-        <TextAreaField label={detailLabel} value={value.keterangan} max={LIMITS.note} rows={2} onChange={(keterangan) => onChange({ ...value, keterangan })} />
+        <TextAreaField label={detailLabel} required error={error && value.keterangan.trim() === "" ? "Wajib diisi." : undefined} value={value.keterangan} max={LIMITS.note} rows={2} onChange={(keterangan) => onChange({ ...value, keterangan })} />
       )}
     </div>
   );
 }
 
 // Kolom angka dengan kotak satuan menempel (Rp di depan, satuan di belakang).
-function AddonInput({ value, onChange, prefix, suffix, placeholder }: {
-  value: string; onChange: (raw: string) => void; prefix?: string; suffix?: string; placeholder?: string;
+function AddonInput({ value, onChange, prefix, suffix, placeholder, error, helpId }: {
+  value: string; onChange: (raw: string) => void; prefix?: string; suffix?: string; placeholder?: string; error?: string; helpId?: string;
 }) {
   const addon = "flex shrink-0 items-center bg-white px-4 text-sm font-medium text-slate-500";
   return (
-    <span className="mt-2 flex h-12 overflow-hidden rounded-xl border border-slate-300 bg-white transition focus-within:border-primary focus-within:ring-4 focus-within:ring-blue-100">
+    <span className={"mt-2 flex h-12 overflow-hidden rounded-xl border bg-white transition focus-within:border-primary focus-within:ring-4 focus-within:ring-blue-100" + inputBorder(error)}>
       {prefix && <span className={addon + " border-r border-slate-300"}>{prefix}</span>}
       <input
         type="text"
@@ -321,6 +321,8 @@ function AddonInput({ value, onChange, prefix, suffix, placeholder }: {
         value={value}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? helpId : undefined}
         className="min-w-0 flex-1 bg-transparent px-4 text-base text-slate-900 outline-none placeholder:text-slate-400"
       />
       {suffix && <span className={addon + " border-l border-slate-300"}>{suffix}</span>}
@@ -332,11 +334,16 @@ const MAX_MONEY = 1_000_000_000_000;
 const rupiah = new Intl.NumberFormat("id-ID");
 
 // Nominal rupiah: ditampilkan dengan pemisah ribuan, disimpan sebagai angka.
-export function MoneyField({ label, value, onChange, suffix }: { label: string; value: number | null; onChange: (value: number | null) => void; suffix?: string }) {
+export function MoneyField({ label, value, onChange, suffix, required, error }: {
+  label: string; value: number | null; onChange: (value: number | null) => void; suffix?: string; required?: boolean; error?: string;
+}) {
+  const helpId = useId();
   return (
     <label className="block">
-      <Label text={label} />
+      <Label text={label} required={required} />
       <AddonInput
+        error={error}
+        helpId={helpId}
         prefix="Rp"
         suffix={suffix}
         placeholder="0"
@@ -346,6 +353,7 @@ export function MoneyField({ label, value, onChange, suffix }: { label: string; 
           onChange(digits === "" ? null : Math.min(Number(digits), MAX_MONEY));
         }}
       />
+      <Help id={helpId} error={error} />
     </label>
   );
 }
@@ -369,13 +377,14 @@ export function CountField({ label, value, onChange, max, suffix }: { label: str
 }
 
 // Tabel baris dinamis (anak, keluarga, kursus, dll.) sebagai kartu bertumpuk agar nyaman di HP.
-export function RowsField<T>({ label, description, items, max, addLabel, empty, onChange, renderItem }: {
-  label: string; description?: string; items: T[]; max: number; addLabel: string; empty: () => T;
+export function RowsField<T>({ label, description, items, max, addLabel, empty, onChange, renderItem, required, error }: {
+  label: string; required?: boolean; error?: boolean; description?: string; items: T[]; max: number; addLabel: string; empty: () => T;
   onChange: (items: T[]) => void; renderItem: (item: T, update: (item: T) => void, index: number) => ReactNode;
 }) {
   return (
     <div>
-      <p className="text-sm font-semibold text-slate-800">{label}</p>
+      <p><Label text={label} required={required} /></p>
+      {error && <p className="mt-1 text-sm font-medium text-red-600">{items.length === 0 ? "Wajib diisi minimal 1." : "Lengkapi semua kolom di setiap baris, atau hapus baris yang tidak diperlukan."}</p>}
       {description && <p className="mt-0.5 text-sm leading-5 text-slate-500">{description}</p>}
       <div className="mt-3 space-y-3">
         {items.map((item, index) => (

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { postLoginDestination } from "../lib/assessment/progress";
-import { DATA_DIRI_PATH, afterRegisterDestination, guardRedirect, type GuardedPage } from "../lib/navigation/guards";
+import { BIODATA_PATH, DATA_DIRI_PATH, afterRegisterDestination, guardRedirect, isDataDiriRequired, type GuardedPage } from "../lib/navigation/guards";
 import { safeNextPath } from "../lib/navigation/next-path";
 
 const NEXT_DATA_DIRI = "?next=%2Ftest%2Fdata-diri";
-const signedIn = (profileComplete: boolean, extra: { allTestsDone?: boolean; next?: string | null } = {}) =>
+const signedIn = (profileComplete: boolean, extra: { allTestsDone?: boolean; dataDiriRequired?: boolean; next?: string | null } = {}) =>
   ({ signedIn: true as const, profileComplete, ...extra });
 
 describe("tabel pengalihan: login", () => {
@@ -85,6 +85,30 @@ describe("tabel pengalihan: hub", () => {
   });
 });
 
+describe("Data Diri wajib sebelum tes", () => {
+  test("belum terkirim dan belum ada tes yang dimulai -> wajib", () => {
+    assert.equal(isDataDiriRequired(false, ["available", "available"]), true);
+  });
+
+  test("sudah terkirim -> tes terbuka", () => {
+    assert.equal(isDataDiriRequired(true, ["available", "available"]), false);
+  });
+
+  test("kandidat yang sudah memulai atau menyelesaikan tes tetap boleh melanjutkan", () => {
+    assert.equal(isDataDiriRequired(false, ["in_progress", "available"]), false);
+    assert.equal(isDataDiriRequired(false, ["available", "completed"]), false);
+    assert.equal(isDataDiriRequired(false, ["completed", "completed"]), false);
+  });
+
+  test("hub -> formulir; profil tetap didahulukan; formulir dan beranda tidak dialihkan", () => {
+    assert.equal(guardRedirect("test-hub", signedIn(true, { dataDiriRequired: true })), DATA_DIRI_PATH);
+    assert.equal(guardRedirect("test-hub", signedIn(true, { dataDiriRequired: false })), null);
+    assert.equal(guardRedirect("test-hub", signedIn(false, { dataDiriRequired: true })), "/profile");
+    assert.equal(guardRedirect("data-diri", signedIn(true, { dataDiriRequired: true })), null);
+    assert.equal(guardRedirect("beranda", signedIn(true, { dataDiriRequired: true })), null);
+  });
+});
+
 describe("tabel pengalihan: formulir Data Diri", () => {
   test("belum login -> login dengan ?next=/test/data-diri", () => {
     assert.equal(guardRedirect("data-diri", { signedIn: false }), "/login" + NEXT_DATA_DIRI);
@@ -108,8 +132,16 @@ describe("tabel pengalihan: formulir Data Diri", () => {
   });
 });
 
+test("Biodata Lengkap: login/profil kembali ke formulir yang sama", () => {
+  const next = "?next=%2Ftest%2Fbiodata";
+  assert.equal(safeNextPath(BIODATA_PATH), BIODATA_PATH);
+  assert.equal(guardRedirect("biodata", { signedIn: false }), "/login" + next);
+  assert.equal(guardRedirect("biodata", signedIn(false)), "/profile" + next);
+  assert.equal(guardRedirect("biodata", signedIn(true, { allTestsDone: true })), null);
+});
+
 test("tidak ada halaman yang mengalihkan ke dirinya sendiri", () => {
-  const paths: Record<GuardedPage, string> = { beranda: "/beranda", "test-hub": "/test-hub", profile: "/profile", "data-diri": DATA_DIRI_PATH };
+  const paths: Record<GuardedPage, string> = { beranda: "/beranda", "test-hub": "/test-hub", profile: "/profile", "data-diri": DATA_DIRI_PATH, biodata: BIODATA_PATH };
   for (const page of Object.keys(paths) as GuardedPage[]) {
     for (const profileComplete of [true, false]) for (const allTestsDone of [true, false]) for (const next of [null, DATA_DIRI_PATH]) {
       const target = guardRedirect(page, signedIn(profileComplete, { allTestsDone, next }));

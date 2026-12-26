@@ -4,11 +4,14 @@ import {
   LIMITS,
   MAKS_FORMAL,
   emptyPersonalData,
+  initialDataIssues,
   normalizePersonalData,
   personalDataIssues,
   todayInJakarta,
   prefillFromProfile,
   sameEmail,
+  upgradeForm,
+  validInitialData,
   validPersonalData,
   validPersonalDataBackup,
   validPersonalDataDraft,
@@ -16,11 +19,11 @@ import {
 } from "../lib/assessment/personal-data";
 import { COLLECTIONS, PSYCH_TESTS, isCompletedSession, validAnswers, validDraft } from "../lib/assessment/validation";
 import { MAKS_BARIS } from "../lib/types/personalData";
-import { completeForm } from "./fixtures/personal-data";
+import { completeForm, fullForm } from "./fixtures/personal-data";
 
 const year = new Date().getFullYear();
 
-const edit = (change: (form: PersonalDataForm) => void) => { const form = completeForm(); change(form); return form; };
+const edit = (change: (form: PersonalDataForm) => void) => { const form = fullForm(); change(form); return form; };
 
 describe("prefill dari profil", () => {
   test("memetakan nama, L/P, tanggal lahir, dan email akun", () => {
@@ -63,14 +66,15 @@ describe("validasi draft", () => {
     assert.ok(validPersonalDataBackup({ step: 8, form: emptyPersonalData() }));
     assert.equal(validPersonalDataBackup({ step: 9, form: emptyPersonalData() }), false);
     assert.equal(validPersonalDataBackup({ step: 0, form: emptyPersonalData(), extra: 1 }), false);
-    assert.ok(validDraft("data-diri", { step: 2, form: completeForm() }));
+    for (const test of ["data-diri", "biodata"] as const) assert.ok(validDraft(test, { step: 2, form: fullForm() }));
   });
 });
 
 describe("validasi kirim", () => {
   test("formulir dengan semua field wajib lolos", () => {
-    assert.ok(validPersonalData(completeForm()));
-    assert.ok(validAnswers("data-diri", completeForm()));
+    assert.ok(validPersonalData(fullForm()));
+    assert.ok(validAnswers("biodata", fullForm()));
+    assert.ok(validAnswers("data-diri", fullForm()));
   });
 
   const wajib: [string, (f: PersonalDataForm) => void][] = [
@@ -78,6 +82,10 @@ describe("validasi kirim", () => {
     ["jenis kelamin", f => { f.identitas.jenisKelamin = null; }],
     ["tempat lahir", f => { f.identitas.tempatLahir = ""; }],
     ["tanggal lahir", f => { f.identitas.tanggalLahir = ""; }],
+    ["agama", f => { f.identitas.agama = " "; }],
+    ["alamat domisili", f => { f.identitas.alamatDomisili.alamat = "Jl"; }],
+    ["gaji yang diharapkan kosong", f => { f.intern.gajiDiharapkan = null; }],
+    ["gaji yang diharapkan nol", f => { f.intern.gajiDiharapkan = 0; }],
     ["alamat tetap", f => { f.identitas.alamatTetap.alamat = "Jl"; }],
     ["no. HP", f => { f.identitas.noHandphone = ""; }],
     ["email", f => { f.identitas.email = ""; }],
@@ -115,16 +123,94 @@ describe("validasi kirim", () => {
     assert.equal(validPersonalData(edit(f => { f.identitas.alamatTetap.kodePos = "1234"; })), false, "kode pos 4 digit");
     assert.ok(validPersonalData(edit(f => { f.identitas.masaBerlakuKtp = "Seumur Hidup"; })));
     assert.equal(validPersonalData(edit(f => { f.identitas.masaBerlakuKtp = "selamanya"; })), false);
-    assert.equal(validPersonalData(edit(f => { f.keluarga.keluarga = [{ nama: "A", hubungan: "kakak", umur: -1, pekerjaanPendidikan: "" }]; })), false, "umur negatif");
+    assert.equal(validPersonalData(edit(f => { f.keluarga.keluarga = [{ nama: "A", hubungan: "kakak", umur: -1, pekerjaanPendidikan: "Guru" }]; })), false, "umur negatif");
     assert.equal(validPersonalData(edit(f => { f.intern.tanggalMulaiKerja = "2026-13-01"; })), false, "tanggal tidak ada");
     // Draft boleh menyimpan isian yang belum berformat benar selama kandidat masih mengetik.
     assert.ok(validPersonalDataDraft(edit(f => { f.identitas.noKtp = "3171"; f.identitas.noNpwp = "12"; })));
   });
 });
 
+describe("formulir dari sebelum kolom alamat domisili ada", () => {
+  const legacy = () => {
+    const form = fullForm();
+    delete (form.identitas as Partial<PersonalDataForm["identitas"]>).alamatDomisili;
+    delete (form.pekerjaan as Partial<PersonalDataForm["pekerjaan"]>).belumPernahBekerja;
+    form.identitas.agama = "";
+    form.intern.gajiDiharapkan = null;
+    return form;
+  };
+
+  test("draft lama tetap bisa dibuka, tetapi belum bisa dikirim", () => {
+    assert.ok(validPersonalDataBackup({ step: 3, form: legacy() }));
+    assert.equal(validPersonalData(legacy()), false);
+    assert.equal(validInitialData(legacy()), false);
+    const upgraded = upgradeForm(legacy());
+    assert.deepEqual([upgraded.identitas.alamatDomisili, upgraded.pekerjaan.belumPernahBekerja], [{ alamat: "", kodePos: "" }, false]);
+    assert.equal(validPersonalDataDraft({ ...legacy(), identitas: { ...legacy().identitas, asing: "" } }), false);
+  });
+
+  test("Data Diri yang sudah terkirim tetap dianggap selesai", () => {
+    assert.ok(isCompletedSession("data-diri", { ...legacy(), candidateId: "u1", hasSubmitted: true, submittedAt: { seconds: 1 }, schemaVersion: 1 }, "u1"));
+  });
+});
+
+describe("dua tahap: Data Awal dan Biodata Lengkap", () => {
+  const initial = (change: (form: PersonalDataForm) => void) => { const form = completeForm(); change(form); return form; };
+
+  test("Data Awal lolos tanpa isian lain, tetapi belum cukup sebagai Biodata Lengkap", () => {
+    assert.deepEqual(initialDataIssues(completeForm()), []);
+    assert.ok(validAnswers("data-diri", completeForm()));
+    assert.equal(validAnswers("biodata", completeForm()), false);
+  });
+
+  const wajib: [string, (f: PersonalDataForm) => void][] = [
+    ["nama", f => { f.identitas.namaLengkap = ""; }], ["tempat lahir", f => { f.identitas.tempatLahir = ""; }],
+    ["tanggal lahir", f => { f.identitas.tanggalLahir = ""; }], ["agama", f => { f.identitas.agama = ""; }],
+    ["alamat KTP", f => { f.identitas.alamatTetap.alamat = ""; }], ["alamat domisili", f => { f.identitas.alamatDomisili.alamat = ""; }],
+    ["nomor KTP", f => { f.identitas.noKtp = "123"; }], ["nomor HP", f => { f.identitas.noHandphone = ""; }],
+    ["gaji", f => { f.intern.gajiDiharapkan = null; }], ["persetujuan", f => { f.pernyataan.setujuPemrosesanData = false; }],
+  ];
+  for (const [label, change] of wajib) test(`Data Awal ditolak tanpa ${label}`, () => assert.equal(validInitialData(initial(change)), false));
+
+  test("isian tahap 2 yang belum rapi (mis. dari draft lama) tidak menahan Data Awal", () => {
+    assert.ok(validInitialData(initial(f => { f.identitas.noNpwp = "12"; f.keluarga.anak = [{ nama: "", tempatLahir: "", tanggalLahir: "", pendidikan: "" }]; })));
+    assert.equal(validInitialData({ ...completeForm(), asing: 1 }), false);
+  });
+
+  test("Biodata selesai hanya bila biodataSubmittedAt terisi", () => {
+    const stored = { ...fullForm(), candidateId: "u1", hasSubmitted: true, submittedAt: { seconds: 1 } };
+    assert.equal(isCompletedSession("biodata", stored, "u1"), false);
+    assert.ok(isCompletedSession("biodata", { ...stored, biodataSubmittedAt: { seconds: 2 } }, "u1"));
+  });
+
+  const biodata: [string, boolean, (f: PersonalDataForm) => void][] = [
+    ["menikah tanpa data pasangan", false, f => { f.identitas.statusPerkawinan = "menikah"; }],
+    ["menikah dengan data pasangan", true, f => {
+      f.identitas.statusPerkawinan = "menikah";
+      f.keluarga.pasangan = { namaLengkap: "A", tempatLahir: "B", tanggalLahir: "1999-01-01", pendidikanTerakhir: "S1", pekerjaan: "Guru" };
+    }],
+    ["belum menjawab pengalaman kerja", false, f => { f.pekerjaan.belumPernahBekerja = false; }],
+    ["pernah bekerja dengan uraian tugas", true, f => {
+      f.pekerjaan = { ...f.pekerjaan, belumPernahBekerja: false, uraianTugas: "Admin", pengalaman: [{ namaPerusahaan: "PT A", dariTahun: "2020", sampaiTahun: "2022", jabatanTerakhir: "Staf", gaji: 0, alasanBerhenti: "Kontrak selesai" }] };
+    }],
+    ["baris anak tidak lengkap", false, f => { f.keluarga.anak = [{ nama: "A", tempatLahir: "", tanggalLahir: "", pendidikan: "" }]; }],
+    ["jawaban Ya tanpa keterangan", false, f => { f.lainLain.pernahSakitKeras = { ya: true, keterangan: " " }; }],
+    ["tidak bersedia luar kota tanpa alasan", false, f => { f.intern.bersediaDiLuarKota = { ya: false, keterangan: "" }; }],
+    ["tanpa referensi", false, f => { f.referensi = []; }],
+    ["SLTP tanpa bidang studi", true, f => { f.pendidikan.formal = [{ ...f.pendidikan.formal[0], tingkat: "SLTP", bidangStudi: "" }]; }],
+  ];
+  for (const [label, valid, change] of biodata) {
+    test(`Biodata: ${label} -> ${valid ? "diterima" : "ditolak"}`, () => {
+      const form = edit(change);
+      assert.equal(validPersonalData(form), valid);
+      assert.equal(personalDataIssues(form).length === 0, valid);
+    });
+  }
+});
+
 describe("status selesai dan daftar tes", () => {
   test("dokumen tersimpan dianggap selesai hanya bila milik kandidat dan hasSubmitted", () => {
-    const stored = { ...completeForm(), candidateId: "u1", hasSubmitted: true, submittedAt: { seconds: 1 }, schemaVersion: 1 };
+    const stored = { ...fullForm(), candidateId: "u1", hasSubmitted: true, submittedAt: { seconds: 1 }, schemaVersion: 1 };
     assert.ok(isCompletedSession("data-diri", stored, "u1"));
     assert.equal(isCompletedSession("data-diri", stored, "u2"), false);
     assert.equal(isCompletedSession("data-diri", { ...stored, hasSubmitted: false }, "u1"), false);
@@ -184,7 +270,7 @@ describe("batas jawaban uraian", () => {
 
 describe("daftar kesalahan per langkah", () => {
   test("formulir lengkap tidak punya kesalahan", () => {
-    assert.deepEqual(personalDataIssues(completeForm()), []);
+    assert.deepEqual(personalDataIssues(fullForm()), []);
   });
 
   test("formulir kosong menunjukkan field wajib di langkah 1 dan pernyataan di langkah 9", () => {
@@ -199,6 +285,10 @@ describe("daftar kesalahan per langkah", () => {
     const cases: ((f: PersonalDataForm) => void)[] = [
       f => { f.identitas.noKtp = "123"; },
       f => { f.identitas.noNpwp = "12"; },
+      f => { f.identitas.agama = ""; },
+      f => { f.identitas.alamatDomisili.alamat = ""; },
+      f => { f.identitas.alamatDomisili.kodePos = "1"; },
+      f => { f.intern.gajiDiharapkan = null; },
       f => { f.identitas.alamatTetap.kodePos = "1"; },
       f => { f.identitas.email = "x"; },
       f => { f.pernyataan.namaJelas = ""; },
