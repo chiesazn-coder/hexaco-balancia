@@ -15,7 +15,7 @@ function maximalForm(ch: string): PersonalDataForm {
   const f = emptyPersonalData();
   f.identitas = {
     ...f.identitas,
-    namaLengkap: s(L.fullName), tempatLahir: s(L.name), namaPanggilan: s(L.name), alamatTetap: alamat(),
+    namaLengkap: s(L.fullName), tempatLahir: s(L.name), namaPanggilan: s(L.name), alamatTetap: alamat(), alamatDomisili: alamat(),
     teleponRumah: num, noHandphone: num, noBpjsKetenagakerjaan: num, noBpjsKesehatan: num, agama: s(L.short), golonganDarah: s(L.short),
     noKtp: num, masaBerlakuKtp: s(L.short), noNpwp: num, noSim: num, jenisSim: s(L.short), email: s(L.email),
     kontakDarurat: { namaLengkap: s(L.name), hubunganKeluarga: s(L.name), alamatTetap: alamat(), teleponRumah: num, noHandphone: num },

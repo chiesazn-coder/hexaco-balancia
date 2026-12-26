@@ -78,6 +78,10 @@ describe("validasi kirim", () => {
     ["jenis kelamin", f => { f.identitas.jenisKelamin = null; }],
     ["tempat lahir", f => { f.identitas.tempatLahir = ""; }],
     ["tanggal lahir", f => { f.identitas.tanggalLahir = ""; }],
+    ["agama", f => { f.identitas.agama = " "; }],
+    ["alamat domisili", f => { f.identitas.alamatDomisili.alamat = "Jl"; }],
+    ["gaji yang diharapkan kosong", f => { f.intern.gajiDiharapkan = null; }],
+    ["gaji yang diharapkan nol", f => { f.intern.gajiDiharapkan = 0; }],
     ["alamat tetap", f => { f.identitas.alamatTetap.alamat = "Jl"; }],
     ["no. HP", f => { f.identitas.noHandphone = ""; }],
     ["email", f => { f.identitas.email = ""; }],
@@ -119,6 +123,26 @@ describe("validasi kirim", () => {
     assert.equal(validPersonalData(edit(f => { f.intern.tanggalMulaiKerja = "2026-13-01"; })), false, "tanggal tidak ada");
     // Draft boleh menyimpan isian yang belum berformat benar selama kandidat masih mengetik.
     assert.ok(validPersonalDataDraft(edit(f => { f.identitas.noKtp = "3171"; f.identitas.noNpwp = "12"; })));
+  });
+});
+
+describe("formulir dari sebelum kolom alamat domisili ada", () => {
+  const legacy = () => {
+    const form = completeForm();
+    delete (form.identitas as Partial<PersonalDataForm["identitas"]>).alamatDomisili;
+    form.identitas.agama = "";
+    form.intern.gajiDiharapkan = null;
+    return form;
+  };
+
+  test("draft lama tetap bisa dibuka, tetapi belum bisa dikirim", () => {
+    assert.ok(validPersonalDataBackup({ step: 3, form: legacy() }));
+    assert.equal(validPersonalData(legacy()), false);
+    assert.equal(validPersonalDataDraft({ ...legacy(), identitas: { ...legacy().identitas, asing: "" } }), false);
+  });
+
+  test("Data Diri yang sudah terkirim tetap dianggap selesai", () => {
+    assert.ok(isCompletedSession("data-diri", { ...legacy(), candidateId: "u1", hasSubmitted: true, submittedAt: { seconds: 1 }, schemaVersion: 1 }, "u1"));
   });
 });
 
@@ -199,6 +223,10 @@ describe("daftar kesalahan per langkah", () => {
     const cases: ((f: PersonalDataForm) => void)[] = [
       f => { f.identitas.noKtp = "123"; },
       f => { f.identitas.noNpwp = "12"; },
+      f => { f.identitas.agama = ""; },
+      f => { f.identitas.alamatDomisili.alamat = ""; },
+      f => { f.identitas.alamatDomisili.kodePos = "1"; },
+      f => { f.intern.gajiDiharapkan = null; },
       f => { f.identitas.alamatTetap.kodePos = "1"; },
       f => { f.identitas.email = "x"; },
       f => { f.pernyataan.namaJelas = ""; },

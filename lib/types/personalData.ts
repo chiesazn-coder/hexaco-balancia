@@ -29,7 +29,8 @@ export interface IdentitasPribadi {
   tempatLahir: string;
   tanggalLahir: string; // YYYY-MM-DD
   namaPanggilan: string;
-  alamatTetap: Alamat;
+  alamatTetap: Alamat; // alamat sesuai KTP
+  alamatDomisili: Alamat; // tidak ada di formulir yang terkirim sebelum kolom ini ditambahkan
   teleponRumah: string;
   noHandphone: string;
   noBpjsKetenagakerjaan: string;

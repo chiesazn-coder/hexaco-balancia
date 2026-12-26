@@ -3,7 +3,7 @@
 import { BanknotesIcon, BuildingOffice2Icon, FlagIcon, MapIcon, PuzzlePieceIcon, ScaleIcon, SparklesIcon, UserGroupIcon } from "@heroicons/react/24/outline";
 import { LIMITS } from "@/lib/assessment/personal-data";
 import { MAKS_BARIS, type LingkunganKerja } from "@/lib/types/personalData";
-import { DateField, Grid, MoneyField, RowsField, Section, TextAreaField, TextField, YaTidakField } from "../fields";
+import { DateField, Grid, MoneyField, RowsField, Section, TextAreaField, TextField, YaTidakField, fieldError } from "../fields";
 import type { StepProps } from "./types";
 
 const LINGKUNGAN: { value: LingkunganKerja; label: string }[] = [
@@ -109,13 +109,13 @@ export function SosialStep({ form, update }: StepProps) {
   );
 }
 
-export function InternStep({ form, update }: StepProps) {
+export function InternStep({ form, update, issues }: StepProps) {
   const n = form.intern;
   return (
     <div className="space-y-6">
       <Section title="Harapan Kerja" description="Gaji, fasilitas, dan kapan Anda dapat mulai bekerja." icon={BanknotesIcon}>
         <Grid>
-          <MoneyField label="Gaji yang diharapkan" suffix="/ bulan" value={n.gajiDiharapkan} onChange={(v) => update((f) => { f.intern.gajiDiharapkan = v; })} />
+          <MoneyField label="Gaji yang diharapkan" required error={fieldError(issues, "Gaji yang diharapkan", n.gajiDiharapkan === null ? "" : String(n.gajiDiharapkan))} suffix="/ bulan" value={n.gajiDiharapkan} onChange={(v) => update((f) => { f.intern.gajiDiharapkan = v; })} />
           <DateField label="Tanggal mulai dapat bekerja" value={n.tanggalMulaiKerja} onChange={(v) => update((f) => { f.intern.tanggalMulaiKerja = v; })} />
         </Grid>
         <TextAreaField label="Fasilitas yang diharapkan" value={n.fasilitasDiharapkan} rows={2} onChange={(v) => update((f) => { f.intern.fasilitasDiharapkan = v; })} />

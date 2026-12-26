@@ -308,12 +308,12 @@ export function YaTidakField({ label, value, onChange, detailLabel, detailWhen =
 }
 
 // Kolom angka dengan kotak satuan menempel (Rp di depan, satuan di belakang).
-function AddonInput({ value, onChange, prefix, suffix, placeholder }: {
-  value: string; onChange: (raw: string) => void; prefix?: string; suffix?: string; placeholder?: string;
+function AddonInput({ value, onChange, prefix, suffix, placeholder, error, helpId }: {
+  value: string; onChange: (raw: string) => void; prefix?: string; suffix?: string; placeholder?: string; error?: string; helpId?: string;
 }) {
   const addon = "flex shrink-0 items-center bg-white px-4 text-sm font-medium text-slate-500";
   return (
-    <span className="mt-2 flex h-12 overflow-hidden rounded-xl border border-slate-300 bg-white transition focus-within:border-primary focus-within:ring-4 focus-within:ring-blue-100">
+    <span className={"mt-2 flex h-12 overflow-hidden rounded-xl border bg-white transition focus-within:border-primary focus-within:ring-4 focus-within:ring-blue-100" + inputBorder(error)}>
       {prefix && <span className={addon + " border-r border-slate-300"}>{prefix}</span>}
       <input
         type="text"
@@ -321,6 +321,8 @@ function AddonInput({ value, onChange, prefix, suffix, placeholder }: {
         value={value}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? helpId : undefined}
         className="min-w-0 flex-1 bg-transparent px-4 text-base text-slate-900 outline-none placeholder:text-slate-400"
       />
       {suffix && <span className={addon + " border-l border-slate-300"}>{suffix}</span>}
@@ -332,11 +334,16 @@ const MAX_MONEY = 1_000_000_000_000;
 const rupiah = new Intl.NumberFormat("id-ID");
 
 // Nominal rupiah: ditampilkan dengan pemisah ribuan, disimpan sebagai angka.
-export function MoneyField({ label, value, onChange, suffix }: { label: string; value: number | null; onChange: (value: number | null) => void; suffix?: string }) {
+export function MoneyField({ label, value, onChange, suffix, required, error }: {
+  label: string; value: number | null; onChange: (value: number | null) => void; suffix?: string; required?: boolean; error?: string;
+}) {
+  const helpId = useId();
   return (
     <label className="block">
-      <Label text={label} />
+      <Label text={label} required={required} />
       <AddonInput
+        error={error}
+        helpId={helpId}
         prefix="Rp"
         suffix={suffix}
         placeholder="0"
@@ -346,6 +353,7 @@ export function MoneyField({ label, value, onChange, suffix }: { label: string; 
           onChange(digits === "" ? null : Math.min(Number(digits), MAX_MONEY));
         }}
       />
+      <Help id={helpId} error={error} />
     </label>
   );
 }

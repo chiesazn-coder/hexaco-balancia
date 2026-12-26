@@ -51,6 +51,8 @@ function initialDraft(uid: string, profile: Record<string, unknown> | undefined,
     // Cadangan rusak: mulai dari isian awal profil.
   }
   form = { ...form, identitas: { ...form.identitas, email }, pernyataan: { ...form.pernyataan, tanggal: todayInJakarta() } };
+  // Draft yang dibuat sebelum kolom alamat domisili ada.
+  form.identitas.alamatDomisili ??= { alamat: "", kodePos: "" };
   return { step, form };
 }
 
