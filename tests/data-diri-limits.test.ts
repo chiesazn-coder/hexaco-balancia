@@ -37,7 +37,7 @@ function maximalForm(ch: string): PersonalDataForm {
   };
   f.pekerjaan = {
     pengalaman: rows(MAKS_BARIS.pengalaman, () => ({ namaPerusahaan: s(L.name), dariTahun: s(L.short), sampaiTahun: s(L.short), jabatanTerakhir: s(L.name), gaji: 1_000_000_000_000, alasanBerhenti: s(L.note) })),
-    uraianTugas: s(L.answer), jumlahBawahan: 100_000, pernahMembuatPerubahan: yt(),
+    uraianTugas: s(L.answer), jumlahBawahan: 100_000, pernahMembuatPerubahan: yt(), belumPernahBekerja: false,
   };
   f.referensi = rows(MAKS_BARIS.referensi, () => ({ nama: s(L.name), jabatan: s(L.name), alamat: s(L.address) }));
   const semua = ["kantor", "pabrik", "proyek", "lapangan"] as const;
@@ -58,6 +58,7 @@ function maximalForm(ch: string): PersonalDataForm {
 }
 
 test("formulir Data Diri terbesar tetap di bawah batas body API, juga dengan karakter 3-byte", () => {
+  assert.equal(bodyLimit("biodata"), bodyLimit("data-diri"));
   for (const ch of ["a", "é", "€"]) {
     const form = maximalForm(ch);
     // Bila validator draft menolak, formulir uji ini tidak lagi maksimal/sah dan angka di bawah tidak bermakna.

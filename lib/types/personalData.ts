@@ -134,6 +134,7 @@ export interface RiwayatPekerjaan {
   uraianTugas: string;
   jumlahBawahan: number | null;
   pernahMembuatPerubahan: YaTidak;
+  belumPernahBekerja: boolean; // tidak ada di formulir yang terkirim sebelum kolom ini ditambahkan
 }
 
 // ===== V. REFERENSI =====
@@ -212,7 +213,8 @@ export interface DataPersonalCalonKaryawan {
   lainLain: LainLain;
   pernyataan: Pernyataan;
   hasSubmitted: boolean;
-  submittedAt: unknown; // serverTimestamp()
+  submittedAt: unknown; // Data Awal terkirim; serverTimestamp()
+  biodataSubmittedAt?: unknown; // Biodata Lengkap terkirim; serverTimestamp()
 }
 
 // Batas baris tabel sesuai formulir kertas

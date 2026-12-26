@@ -294,14 +294,14 @@ const YA_TIDAK = [{ value: true, label: "Ya" }, { value: false, label: "Tidak" }
 
 // Pertanyaan Ya/Tidak dengan keterangan. `detailWhen` menentukan jawaban yang memunculkan keterangan;
 // keterangan dikosongkan bila jawaban berubah ke pilihan yang tidak memerlukannya.
-export function YaTidakField({ label, value, onChange, detailLabel, detailWhen = true }: {
-  label: string; value: YaTidak; onChange: (value: YaTidak) => void; detailLabel: string; detailWhen?: boolean;
+export function YaTidakField({ label, value, onChange, detailLabel, detailWhen = true, required, error }: {
+  label: string; required?: boolean; error?: boolean; value: YaTidak; onChange: (value: YaTidak) => void; detailLabel: string; detailWhen?: boolean;
 }) {
   return (
     <div className="space-y-4">
-      <ChoiceField label={label} value={value.ya} options={YA_TIDAK} onChange={(ya) => onChange({ ya, keterangan: ya === detailWhen ? value.keterangan : "" })} />
+      <ChoiceField label={label} required={required} error={error && value.ya === null ? "Wajib diisi." : undefined} value={value.ya} options={YA_TIDAK} onChange={(ya) => onChange({ ya, keterangan: ya === detailWhen ? value.keterangan : "" })} />
       {value.ya === detailWhen && (
-        <TextAreaField label={detailLabel} value={value.keterangan} max={LIMITS.note} rows={2} onChange={(keterangan) => onChange({ ...value, keterangan })} />
+        <TextAreaField label={detailLabel} required error={error && value.keterangan.trim() === "" ? "Wajib diisi." : undefined} value={value.keterangan} max={LIMITS.note} rows={2} onChange={(keterangan) => onChange({ ...value, keterangan })} />
       )}
     </div>
   );
@@ -377,13 +377,14 @@ export function CountField({ label, value, onChange, max, suffix }: { label: str
 }
 
 // Tabel baris dinamis (anak, keluarga, kursus, dll.) sebagai kartu bertumpuk agar nyaman di HP.
-export function RowsField<T>({ label, description, items, max, addLabel, empty, onChange, renderItem }: {
-  label: string; description?: string; items: T[]; max: number; addLabel: string; empty: () => T;
+export function RowsField<T>({ label, description, items, max, addLabel, empty, onChange, renderItem, required, error }: {
+  label: string; required?: boolean; error?: boolean; description?: string; items: T[]; max: number; addLabel: string; empty: () => T;
   onChange: (items: T[]) => void; renderItem: (item: T, update: (item: T) => void, index: number) => ReactNode;
 }) {
   return (
     <div>
-      <p className="text-sm font-semibold text-slate-800">{label}</p>
+      <p><Label text={label} required={required} /></p>
+      {error && <p className="mt-1 text-sm font-medium text-red-600">{items.length === 0 ? "Wajib diisi minimal 1." : "Lengkapi semua kolom di setiap baris, atau hapus baris yang tidak diperlukan."}</p>}
       {description && <p className="mt-0.5 text-sm leading-5 text-slate-500">{description}</p>}
       <div className="mt-3 space-y-3">
         {items.map((item, index) => (

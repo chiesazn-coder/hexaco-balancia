@@ -2,6 +2,8 @@
 // Dipakai bersama oleh halaman (klien) dan API submit (server). Satu skema, dua mode:
 //  - draft: semua field boleh kosong; hanya struktur, tipe, enum, panjang, dan jumlah baris yang diperiksa.
 //  - final: field wajib harus terisi; field opsional yang diisi harus berformat benar.
+// Dikirim dalam dua tahap: Data Awal sebelum tes (validInitialData), lalu Biodata Lengkap bila diminta HCGA
+// (validPersonalData). Keduanya memakai bentuk formulir yang sama.
 // Objek dengan key di luar skema selalu ditolak agar dokumen tidak bisa disisipi data lain.
 import { isValidBirthDate } from "./profile";
 import {
@@ -9,10 +11,11 @@ import {
   type DataPersonalCalonKaryawan,
   type JenisKelamin,
   type TingkatPendidikan,
+  type YaTidak,
 } from "../types/personalData";
 
 // Isi formulir yang dikirim kandidat; candidateId, hasSubmitted, dan submittedAt diisi server.
-export type PersonalDataForm = Omit<DataPersonalCalonKaryawan, "candidateId" | "hasSubmitted" | "submittedAt">;
+export type PersonalDataForm = Omit<DataPersonalCalonKaryawan, "candidateId" | "hasSubmitted" | "submittedAt" | "biodataSubmittedAt">;
 export const FORM_SECTIONS = ["identitas", "keluarga", "pendidikan", "pekerjaan", "referensi", "minat", "sosial", "intern", "lainLain", "pernyataan"] as const;
 
 // Draft yang dicadangkan: isi formulir + langkah wizard terakhir.
@@ -185,7 +188,8 @@ const pekerjaan = shape({
   uraianTugas: str(LIMITS.answer),
   jumlahBawahan: count(100_000),
   pernahMembuatPerubahan: yaTidak,
-});
+  belumPernahBekerja: bool,
+}, ["belumPernahBekerja"]);
 
 const lingkungan = ["kantor", "pabrik", "proyek", "lapangan"] as const;
 const pilihanLingkungan = shape({ pilihan: uniqueEnums(lingkungan), alasan: str(LIMITS.answer) });
@@ -222,7 +226,10 @@ const pernyataan = shape({
 const referensi = rows(MAKS_BARIS.referensi, shape({ nama: str(LIMITS.name), jabatan: str(LIMITS.name), alamat: str(LIMITS.address) }));
 const form = shape({ identitas, keluarga, pendidikan, pekerjaan, referensi, minat, sosial, intern, lainLain, pernyataan });
 
-export const validPersonalData = (data: unknown): data is PersonalDataForm => form(data, "final");
+export const validPersonalData = (data: unknown): data is PersonalDataForm =>
+  form(data, "final") && COMPLETE_RULES.every(([, , ok]) => ok(data as PersonalDataForm));
+export const validInitialData = (data: unknown): data is PersonalDataForm =>
+  form(data, "draft") && initialDataIssues(data as PersonalDataForm).length === 0;
 export const validPersonalDataDraft = (data: unknown): data is PersonalDataForm => form(data, "draft");
 export const validPersonalDataBackup = (data: unknown): data is PersonalDataDraft =>
   isObj(data) && Object.keys(data).length === 2 && Number.isInteger(data.step) &&
@@ -257,20 +264,28 @@ export const todayInJakarta = (now = new Date()) =>
 // tetap muncul satu pesan umum untuk langkah tersebut.
 export type PersonalDataIssue = { step: number; label: string };
 type IssueRule = [step: number, label: string, get: (f: PersonalDataForm) => unknown, check: Check];
-const ISSUE_RULES: IssueRule[] = [
+// Tahap 1 (Data Awal, sebelum tes): hanya kolom ini yang wajib dan diperiksa formatnya.
+const INITIAL_RULES: IssueRule[] = [
   [0, "Nama lengkap", f => f.identitas.namaLengkap, FIELD.namaLengkap],
   [0, "Jenis kelamin", f => f.identitas.jenisKelamin, FIELD.jenisKelamin],
   [0, "Tempat lahir", f => f.identitas.tempatLahir, FIELD.tempatLahir],
   [0, "Tanggal lahir (usia 15–70 tahun)", f => f.identitas.tanggalLahir, FIELD.tanggalLahir],
   [0, "Agama", f => f.identitas.agama, FIELD.agama],
   [0, "Alamat sesuai KTP (minimal 5 karakter)", f => f.identitas.alamatTetap, FIELD.alamatWajib],
-  [0, "Kode pos (5 digit)", f => f.identitas.alamatTetap.kodePos, FIELD.kodePos],
   [0, "Alamat domisili (minimal 5 karakter)", f => f.identitas.alamatDomisili, FIELD.alamatWajib],
-  [0, "Alamat domisili: kode pos (5 digit)", f => f.identitas.alamatDomisili.kodePos, FIELD.kodePos],
-  [0, "Nomor telepon rumah", f => f.identitas.teleponRumah, FIELD.teleponRumah],
   [0, "Nomor handphone (10–15 digit)", f => f.identitas.noHandphone, FIELD.noHandphone],
   [0, "Email", f => f.identitas.email, FIELD.email],
   [0, "Nomor KTP/NIK (16 digit)", f => f.identitas.noKtp, FIELD.noKtp],
+  [7, "Gaji yang diharapkan", f => f.intern.gajiDiharapkan, FIELD.gajiDiharapkan],
+  [8, "Pernyataan kebenaran data", f => f.pernyataan.setujuKebenaranData, FIELD.setuju],
+  [8, "Persetujuan pemrosesan data pribadi", f => f.pernyataan.setujuPemrosesanData, FIELD.setuju],
+  [8, "Nama jelas", f => f.pernyataan.namaJelas, FIELD.namaJelas],
+];
+// Tahap 2 (Biodata Lengkap): format kolom lain.
+const FORMAT_RULES: IssueRule[] = [
+  [0, "Kode pos (5 digit)", f => f.identitas.alamatTetap.kodePos, FIELD.kodePos],
+  [0, "Alamat domisili: kode pos (5 digit)", f => f.identitas.alamatDomisili?.kodePos, FIELD.kodePos],
+  [0, "Nomor telepon rumah", f => f.identitas.teleponRumah, FIELD.teleponRumah],
   [0, "Masa berlaku KTP", f => f.identitas.masaBerlakuKtp, FIELD.masaBerlakuKtp],
   [0, "Nomor NPWP (15 atau 16 digit)", f => f.identitas.noNpwp, FIELD.noNpwp],
   [0, "Nomor BPJS Ketenagakerjaan (8–16 digit)", f => f.identitas.noBpjsKetenagakerjaan, FIELD.noBpjs],
@@ -284,10 +299,59 @@ const ISSUE_RULES: IssueRule[] = [
   [0, "Kontak darurat: nomor handphone (10–15 digit)", f => f.identitas.kontakDarurat.noHandphone, FIELD.noHandphone],
   [1, "Ibu kandung: kode pos (5 digit)", f => f.keluarga.ibuKandung.alamat.kodePos, FIELD.kodePos],
   [1, "Ibu kandung: nomor telepon", f => f.keluarga.ibuKandung.noTelepon, FIELD.teleponRumah],
-  [7, "Gaji yang diharapkan", f => f.intern.gajiDiharapkan, FIELD.gajiDiharapkan],
-  [8, "Pernyataan kebenaran data", f => f.pernyataan.setujuKebenaranData, FIELD.setuju],
-  [8, "Persetujuan pemrosesan data pribadi", f => f.pernyataan.setujuPemrosesanData, FIELD.setuju],
-  [8, "Nama jelas", f => f.pernyataan.namaJelas, FIELD.namaJelas],
+];
+
+// Tahap 2: isian yang wajib bagi kandidat yang bersangkutan. Baris tabel yang ditambahkan harus lengkap.
+const filled = (...values: string[]) => values.every(v => v.trim() !== "");
+const answered = (v: YaTidak, detailWhen = true) => v.ya !== null && (v.ya !== detailWhen || filled(v.keterangan));
+const spouse = (get: (p: NonNullable<PersonalDataForm["keluarga"]["pasangan"]>) => string) => (f: PersonalDataForm) =>
+  f.identitas.statusPerkawinan !== "menikah" || (f.keluarga.pasangan !== null && filled(get(f.keluarga.pasangan)));
+const COMPLETE_RULES: [step: number, label: string, ok: (f: PersonalDataForm) => boolean][] = [
+  [0, "Status pernikahan", f => f.identitas.statusPerkawinan !== null],
+  [1, "Istri/suami: nama lengkap", spouse(p => p.namaLengkap)],
+  [1, "Istri/suami: tempat lahir", spouse(p => p.tempatLahir)],
+  [1, "Istri/suami: tanggal lahir", spouse(p => p.tanggalLahir)],
+  [1, "Istri/suami: pendidikan terakhir", spouse(p => p.pendidikanTerakhir)],
+  [1, "Istri/suami: pekerjaan", spouse(p => p.pekerjaan)],
+  [1, "Data anak", f => f.keluarga.anak.every(a => filled(a.nama, a.tempatLahir, a.tanggalLahir, a.pendidikan))],
+  [1, "Ibu kandung: nama lengkap", f => filled(f.keluarga.ibuKandung.namaLengkap)],
+  [1, "Ibu kandung: alamat", f => filled(f.keluarga.ibuKandung.alamat.alamat)],
+  [1, "Ayah & saudara kandung", f => f.keluarga.keluarga.length > 0 && f.keluarga.keluarga.every(a => a.hubungan !== null && filled(a.nama, a.pekerjaanPendidikan))],
+  [1, "Masih mendapat bantuan", ({ keluarga: { masihMendapatBantuan: b } }) => b.ya === false || (b.ya === true && filled(b.dariSiapa, b.bentukDanJumlah))],
+  [1, "Tanggungan lain", f => answered(f.keluarga.tanggunganLain)],
+  [1, "Pernah meninggalkan keluarga", f => answered(f.keluarga.pernahMeninggalkanKeluarga)],
+  [1, "Status rumah", f => f.keluarga.statusRumah !== null],
+  // SLTP tidak memiliki bidang studi.
+  [2, "Pendidikan formal", f => f.pendidikan.formal.length > 0 && f.pendidikan.formal.every(p => filled(p.namaSekolahLokasi, p.tahun) && (p.tingkat === "SLTP" || filled(p.bidangStudi)))],
+  [2, "Kursus", f => f.pendidikan.kursus.every(k => filled(k.bidang, k.tahun, k.lamanya, k.penyelenggaraTempat))],
+  [2, "Pengalaman pendidikan paling memuaskan", f => filled(f.pendidikan.palingPuas)],
+  [2, "Pengalaman pendidikan paling tidak memuaskan", f => filled(f.pendidikan.palingTidakPuas)],
+  [2, "Bahasa asing", f => f.pendidikan.bahasaAsing.every(b => filled(b.bahasa) && b.lisan !== null && b.tertulis !== null)],
+  [3, "Pengalaman kerja", ({ pekerjaan: p }) => p.belumPernahBekerja ? p.pengalaman.length === 0 : p.pengalaman.length > 0 &&
+    p.pengalaman.every(k => k.gaji !== null && filled(k.namaPerusahaan, k.dariTahun, k.sampaiTahun, k.jabatanTerakhir, k.alasanBerhenti))],
+  [3, "Uraian tugas", f => f.pekerjaan.belumPernahBekerja || filled(f.pekerjaan.uraianTugas)],
+  [3, "Perubahan di tempat kerja", ({ pekerjaan: p }) => p.pernahMembuatPerubahan.ya === null || answered(p.pernahMembuatPerubahan)],
+  [4, "Referensi", f => f.referensi.length > 0 && f.referensi.every(r => filled(r.nama, r.jabatan, r.alamat))],
+  [5, "Jabatan yang dituju", f => filled(f.minat.jabatanDituju)],
+  [5, "Alasan memilih jabatan", f => filled(f.minat.alasanJabatan)],
+  [5, "Pengetahuan tentang jabatan", f => filled(f.minat.pengetahuanJabatan)],
+  [5, "Lingkungan kerja yang disukai", f => f.minat.lingkunganDisukai.pilihan.length > 0 && filled(f.minat.lingkunganDisukai.alasan)],
+  // Boleh tanpa pilihan (tidak ada yang tidak disukai), asalkan dijelaskan.
+  [5, "Lingkungan kerja yang tidak disukai", f => filled(f.minat.lingkunganTidakDisukai.alasan)],
+  [5, "Cita-cita", f => filled(f.minat.citaCita)],
+  [5, "Sulit mengambil keputusan", f => filled(f.minat.sulitMengambilKeputusan)],
+  [6, "Hobi", f => filled(f.sosial.hobi)],
+  [6, "Waktu luang", f => filled(f.sosial.waktuLuang)],
+  [6, "Pernah ke luar negeri", f => answered(f.sosial.pernahKeLuarNegeri)],
+  [6, "Organisasi", f => f.sosial.organisasi.every(o => filled(o.nama, o.jabatan, o.periode))],
+  [6, "Kekuatan", f => filled(f.sosial.kekuatan)],
+  [6, "Kelemahan", f => filled(f.sosial.kelemahan)],
+  [7, "Tanggal mulai dapat bekerja", f => filled(f.intern.tanggalMulaiKerja)],
+  [7, "Bersedia ditempatkan di luar kota", f => answered(f.intern.bersediaDiLuarKota, false)],
+  [7, "Pernah melamar di grup ini", f => answered(f.intern.pernahMelamarDiGroup)],
+  [8, "Pernah sakit keras", f => answered(f.lainLain.pernahSakitKeras)],
+  [8, "Kesehatan keluarga", f => answered(f.lainLain.kesehatanKeluargaBaik, false)],
+  [8, "Reputasi", f => filled(f.lainLain.reputasi)],
 ];
 const STEP_SECTIONS: [step: number, check: (f: PersonalDataForm) => boolean][] = [
   [0, f => identitas(f.identitas, "final")], [1, f => keluarga(f.keluarga, "final")], [2, f => pendidikan(f.pendidikan, "final")],
@@ -295,8 +359,14 @@ const STEP_SECTIONS: [step: number, check: (f: PersonalDataForm) => boolean][] =
   [6, f => sosial(f.sosial, "final")], [7, f => intern(f.intern, "final")],
   [8, f => lainLain(f.lainLain, "final") && pernyataan(f.pernyataan, "final")],
 ];
+const failing = (rules: IssueRule[], data: PersonalDataForm): PersonalDataIssue[] =>
+  rules.filter(([, , get, check]) => !check(get(data), "final")).map(([step, label]) => ({ step, label }));
+export const initialDataIssues = (data: PersonalDataForm) => failing(INITIAL_RULES, data);
 export function personalDataIssues(data: PersonalDataForm): PersonalDataIssue[] {
-  const issues = ISSUE_RULES.filter(([, , get, check]) => !check(get(data), "final")).map(([step, label]) => ({ step, label }));
+  const issues = [
+    ...failing(INITIAL_RULES, data), ...failing(FORMAT_RULES, data),
+    ...COMPLETE_RULES.filter(([, , ok]) => !ok(data)).map(([step, label]) => ({ step, label })),
+  ];
   for (const [step, check] of STEP_SECTIONS) {
     if (!check(data) && !issues.some(issue => issue.step === step)) issues.push({ step, label: "Periksa kembali isian di langkah ini" });
   }
@@ -324,7 +394,7 @@ export function emptyPersonalData(): PersonalDataForm {
       tanggunganLain: yaTidakKosong(), pernahMeninggalkanKeluarga: yaTidakKosong(), statusRumah: null,
     },
     pendidikan: { formal: [], kursus: [], palingPuas: "", palingTidakPuas: "", bahasaAsing: [] },
-    pekerjaan: { pengalaman: [], uraianTugas: "", jumlahBawahan: null, pernahMembuatPerubahan: yaTidakKosong() },
+    pekerjaan: { pengalaman: [], uraianTugas: "", jumlahBawahan: null, pernahMembuatPerubahan: yaTidakKosong(), belumPernahBekerja: false },
     referensi: [],
     minat: {
       jabatanDituju: "", alasanJabatan: "", pengetahuanJabatan: "",
@@ -340,6 +410,13 @@ export function emptyPersonalData(): PersonalDataForm {
     pernyataan: { setujuKebenaranData: false, setujuPemrosesanData: false, namaJelas: "", kota: "Jakarta", tanggal: "" },
   };
 }
+
+// Lengkapi kolom yang belum ada pada draft atau dokumen dari versi formulir sebelumnya.
+export const upgradeForm = (form: PersonalDataForm): PersonalDataForm => ({
+  ...form,
+  identitas: { ...form.identitas, alamatDomisili: form.identitas.alamatDomisili ?? alamatKosong() },
+  pekerjaan: { ...form.pekerjaan, belumPernahBekerja: form.pekerjaan.belumPernahBekerja ?? false },
+});
 
 const GENDER_CODE: Record<string, JenisKelamin> = { "Laki-laki": "L", Perempuan: "P" };
 

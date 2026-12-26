@@ -3,7 +3,7 @@
 import { AcademicCapIcon, BookOpenIcon, LanguageIcon, LightBulbIcon } from "@heroicons/react/24/outline";
 import { LIMITS } from "@/lib/assessment/personal-data";
 import { MAKS_BARIS, type NilaiBahasa, type PendidikanFormal, type TingkatPendidikan } from "@/lib/types/personalData";
-import { Grid, RowsField, Section, SelectField, TextAreaField, TextField } from "../fields";
+import { Grid, RowsField, Section, SelectField, TextAreaField, TextField, fieldError } from "../fields";
 import type { StepProps } from "./types";
 
 const TINGKAT: TingkatPendidikan[] = ["SLTP", "SLTA", "Akademi", "Universitas", "Lain-lain"];
@@ -18,7 +18,7 @@ const emptyFormal = (tingkat: TingkatPendidikan): PendidikanFormal =>
 const isEmptyFormal = (row: PendidikanFormal) =>
   !row.namaSekolahLokasi && !row.tahun && !row.gelar && !row.bidangStudi && !row.yangMembiayai;
 
-export default function PendidikanStep({ form, update }: StepProps) {
+export default function PendidikanStep({ form, update, issues }: StepProps) {
   const p = form.pendidikan;
 
   // Lima baris tetap (satu per jenjang); hanya baris yang berisi yang disimpan.
@@ -34,7 +34,10 @@ export default function PendidikanStep({ form, update }: StepProps) {
 
   return (
     <div className="space-y-6">
-      <Section title="Pendidikan Formal" description="Isi jenjang yang pernah Anda tempuh saja; jenjang kosong dilewati." icon={AcademicCapIcon}>
+      <Section title="Pendidikan Formal" description="Wajib minimal 1 jenjang; jenjang yang tidak ditempuh dikosongkan." icon={AcademicCapIcon}>
+        {issues.includes("Pendidikan formal") && (
+          <p className="text-sm font-medium text-red-600">Isi minimal 1 jenjang. Setiap jenjang yang diisi wajib memuat nama sekolah, tahun, dan bidang studi (kecuali SLTP).</p>
+        )}
         {TINGKAT.map((tingkat) => {
           const row = p.formal.find((item) => item.tingkat === tingkat) ?? emptyFormal(tingkat);
           return (
@@ -57,6 +60,7 @@ export default function PendidikanStep({ form, update }: StepProps) {
       <Section title="Kursus & Pelatihan" description="Kursus atau pelatihan di luar sekolah formal." icon={BookOpenIcon}>
         <RowsField
           label="Kursus yang pernah diikuti"
+          error={issues.includes("Kursus")}
           items={p.kursus}
           max={MAKS_BARIS.kursus}
           addLabel="Tambah kursus"
@@ -77,13 +81,14 @@ export default function PendidikanStep({ form, update }: StepProps) {
       </Section>
 
       <Section title="Pengalaman Belajar" description="Hal yang paling dan kurang memuaskan selama sekolah." icon={LightBulbIcon}>
-        <TextAreaField label="Pengalaman pendidikan yang paling memuaskan" value={p.palingPuas} onChange={(v) => update((f) => { f.pendidikan.palingPuas = v; })} />
-        <TextAreaField label="Pengalaman pendidikan yang paling tidak memuaskan" value={p.palingTidakPuas} onChange={(v) => update((f) => { f.pendidikan.palingTidakPuas = v; })} />
+        <TextAreaField label="Pengalaman pendidikan yang paling memuaskan" value={p.palingPuas} required error={fieldError(issues, "Pengalaman pendidikan paling memuaskan", p.palingPuas.trim())} onChange={(v) => update((f) => { f.pendidikan.palingPuas = v; })} />
+        <TextAreaField label="Pengalaman pendidikan yang paling tidak memuaskan" value={p.palingTidakPuas} required error={fieldError(issues, "Pengalaman pendidikan paling tidak memuaskan", p.palingTidakPuas.trim())} onChange={(v) => update((f) => { f.pendidikan.palingTidakPuas = v; })} />
       </Section>
 
       <Section title="Bahasa Asing" description="Nilai: S = Sedang, B = Bagus, BS = Bagus Sekali." icon={LanguageIcon}>
         <RowsField
           label="Bahasa asing yang dikuasai"
+          error={issues.includes("Bahasa asing")}
           items={p.bahasaAsing}
           max={MAKS_BARIS.bahasaAsing}
           addLabel="Tambah bahasa"

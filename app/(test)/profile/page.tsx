@@ -111,7 +111,7 @@ export default function ProfilePage() {
       <div className="rounded-3xl bg-white p-7 shadow-[0_18px_60px_rgba(6,59,130,.09)] sm:p-10">
         <div className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-primary"><UserIcon className="h-6 w-6" aria-hidden="true" /></div>
         <h1 className="mt-6 text-3xl font-bold tracking-tight text-primary">Profil Singkat</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">Lengkapi informasi berikut untuk memulai. Setelah ini Anda akan melengkapi Data Diri, lalu mengerjakan tes.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Lengkapi informasi berikut untuk memulai. Setelah ini Anda akan melengkapi Data Awal, lalu mengerjakan tes.</p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           <div>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { postLoginDestination } from "../lib/assessment/progress";
-import { DATA_DIRI_PATH, afterRegisterDestination, guardRedirect, isDataDiriRequired, type GuardedPage } from "../lib/navigation/guards";
+import { BIODATA_PATH, DATA_DIRI_PATH, afterRegisterDestination, guardRedirect, isDataDiriRequired, type GuardedPage } from "../lib/navigation/guards";
 import { safeNextPath } from "../lib/navigation/next-path";
 
 const NEXT_DATA_DIRI = "?next=%2Ftest%2Fdata-diri";
@@ -132,8 +132,16 @@ describe("tabel pengalihan: formulir Data Diri", () => {
   });
 });
 
+test("Biodata Lengkap: login/profil kembali ke formulir yang sama", () => {
+  const next = "?next=%2Ftest%2Fbiodata";
+  assert.equal(safeNextPath(BIODATA_PATH), BIODATA_PATH);
+  assert.equal(guardRedirect("biodata", { signedIn: false }), "/login" + next);
+  assert.equal(guardRedirect("biodata", signedIn(false)), "/profile" + next);
+  assert.equal(guardRedirect("biodata", signedIn(true, { allTestsDone: true })), null);
+});
+
 test("tidak ada halaman yang mengalihkan ke dirinya sendiri", () => {
-  const paths: Record<GuardedPage, string> = { beranda: "/beranda", "test-hub": "/test-hub", profile: "/profile", "data-diri": DATA_DIRI_PATH };
+  const paths: Record<GuardedPage, string> = { beranda: "/beranda", "test-hub": "/test-hub", profile: "/profile", "data-diri": DATA_DIRI_PATH, biodata: BIODATA_PATH };
   for (const page of Object.keys(paths) as GuardedPage[]) {
     for (const profileComplete of [true, false]) for (const allTestsDone of [true, false]) for (const next of [null, DATA_DIRI_PATH]) {
       const target = guardRedirect(page, signedIn(profileComplete, { allTestsDone, next }));

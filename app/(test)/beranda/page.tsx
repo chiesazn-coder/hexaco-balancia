@@ -3,17 +3,18 @@
 import { isProfileComplete } from "@/lib/assessment/profile";
 import { testCardState } from "@/lib/assessment/progress";
 import { auth, db } from "@/lib/firebase";
-import { DATA_DIRI_PATH, guardRedirect, isDataDiriRequired } from "@/lib/navigation/guards";
+import { BIODATA_PATH, DATA_DIRI_PATH, guardRedirect, isDataDiriRequired } from "@/lib/navigation/guards";
 import { ArrowRightIcon, ClipboardDocumentListIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore/lite";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import DataDiriCard, { useDataDiriStatus } from "../DataDiriCard";
+import FormCard, { useFormStatus } from "../FormCard";
 import { VISIBLE_SUB_TESTS, type SubTestStatus, loadTestStatuses } from "../subtests";
 
-// Beranda kandidat: formulir Data Diri dulu, lalu rangkaian psikotes (terkunci sampai Data Diri terkirim).
+// Beranda kandidat: Data Awal dulu, lalu rangkaian psikotes (terkunci sampai Data Awal terkirim),
+// lalu Biodata Lengkap setelah semua tes selesai.
 // Sengaja tidak mengalihkan ke hub/halaman terima kasih, agar kandidat yang sudah menyelesaikan semua tes
 // tidak ter-logout otomatis hanya karena masuk kembali.
 export default function BerandaPage() {
@@ -22,7 +23,7 @@ export default function BerandaPage() {
   const [nama, setNama] = useState("");
   const [statuses, setStatuses] = useState<SubTestStatus[] | null>(null);
   const [testsError, setTestsError] = useState(false);
-  const dataDiri = useDataDiriStatus(uid);
+  const forms = useFormStatus(uid);
 
   useEffect(() => {
     let active = true;
@@ -80,8 +81,9 @@ export default function BerandaPage() {
   const total = VISIBLE_SUB_TESTS.length;
   const completedCount = statuses ? statuses.filter((status) => status === "completed").length : 0;
   const cardState = statuses ? testCardState(statuses) : null;
-  // Tes yang sudah pernah dimulai tetap terbuka, apa pun status Data Diri.
-  const testsBlocked = statuses !== null && isDataDiriRequired(dataDiri === "submitted", statuses);
+  const dataAwal = typeof forms === "string" ? forms : forms.dataAwal;
+  // Tes yang sudah pernah dimulai tetap terbuka, apa pun status Data Awal.
+  const testsBlocked = statuses !== null && isDataDiriRequired(dataAwal === "submitted", statuses);
 
   return (
     <main className="min-h-[calc(100vh-65px)] bg-[#f6f3ec]">
@@ -90,7 +92,14 @@ export default function BerandaPage() {
         <h1 className="mt-1 text-4xl font-extrabold tracking-tight text-primary sm:text-5xl">Beranda</h1>
 
         <div className="mt-10 space-y-5">
-          <DataDiriCard status={dataDiri} onOpen={() => router.push(DATA_DIRI_PATH)} />
+          <FormCard
+            stepLabel="Langkah 1"
+            title="Data Awal"
+            description="Wajib sebelum tes · isian tersimpan otomatis"
+            openLabel="Isi Data Awal"
+            status={dataAwal}
+            onOpen={() => router.push(DATA_DIRI_PATH)}
+          />
 
           <section className="relative overflow-hidden rounded-[1.75rem] bg-primary p-8 shadow-[0_24px_60px_rgba(6,59,130,.18)] sm:p-10">
             <div className="flex items-center gap-4">
@@ -110,12 +119,12 @@ export default function BerandaPage() {
                 </div>
               ) : cardState === null ? (
                 <p className="text-sm text-white/70">Memeriksa progres tes...</p>
-              ) : testsBlocked && dataDiri === "loading" ? (
-                <p className="text-sm text-white/70">Memeriksa data diri...</p>
+              ) : testsBlocked && dataAwal === "loading" ? (
+                <p className="text-sm text-white/70">Memeriksa data awal...</p>
               ) : testsBlocked ? (
                 <p className="flex items-center gap-2 text-sm font-semibold text-white">
                   <LockClosedIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  {dataDiri === "error" ? "Tes dapat dibuka setelah status Data Diri berhasil dimuat." : "Kirim Data Diri terlebih dahulu untuk membuka tes."}
+                  {dataAwal === "error" ? "Tes dapat dibuka setelah status Data Awal berhasil dimuat." : "Kirim Data Awal terlebih dahulu untuk membuka tes."}
                 </p>
               ) : cardState === "done" ? (
                 // Tanpa tombol: membuka hub saat semua tes selesai akan mengalihkan ke halaman terima kasih lalu logout.
@@ -131,6 +140,17 @@ export default function BerandaPage() {
               )}
             </div>
           </section>
+
+          {cardState === "done" && typeof forms !== "string" && forms.dataAwal === "submitted" && (
+            <FormCard
+              stepLabel="Langkah 3"
+              title="Biodata Lengkap"
+              description="Diisi bila diminta HCGA · dapat dicicil"
+              openLabel="Lengkapi Biodata"
+              status={forms.biodata}
+              onOpen={() => router.push(BIODATA_PATH)}
+            />
+          )}
         </div>
       </div>
     </main>

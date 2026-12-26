@@ -2,7 +2,7 @@ import "server-only";
 import { FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore";
 import { isProfileComplete } from "../assessment/profile";
 import { normalizePersonalData, sameEmail, todayInJakarta, type PersonalDataForm } from "../assessment/personal-data";
-import { COLLECTIONS, isRecord, isCompletedSession, validAnswers, validDraft, type TestId } from "../assessment/validation";
+import { COLLECTIONS, isFormTest, isRecord, isCompletedSession, validAnswers, validDraft, type TestId } from "../assessment/validation";
 import { scoreIst, type IstAnswers } from "../ist/scorer";
 import { scoreKraepelin } from "../kraepelin/scorer";
 import { GRID } from "../kraepelin/grid";
@@ -16,13 +16,20 @@ export function progressRef(db: Firestore, uid: string, test: TestId) {
   return db.doc(`assessmentProgress/${uid}/tests/${test}`);
 }
 
+// Only the validated form sections are stored, with ID numbers normalized to digits. The account email and the
+// declaration date (server clock, Asia/Jakarta) are set here.
+function storedForm(answers: PersonalDataForm, accountEmail: string | undefined) {
+  const form = normalizePersonalData(answers);
+  return { ...form, identitas: { ...form.identitas, email: accountEmail }, pernyataan: { ...form.pernyataan, tanggal: todayInJakarta() } };
+}
+
 // The fixed document ID and transaction make retries (including lost responses) idempotent.
-// accountEmail comes from the verified ID token; Data Diri must carry the same email.
+// accountEmail comes from the verified ID token; the candidate form must carry the same email.
 export async function submitAssessment(db: Firestore, uid: string, test: TestId, body: unknown, accountEmail?: string) {
   if (!isRecord(body) || Object.keys(body).some(k => !["answers", "startedAt"].includes(k)) || !validAnswers(test, body.answers)) {
-    throw new HttpError(400, test === "data-diri" ? "Data diri belum lengkap atau formatnya tidak valid." : "Jawaban tidak lengkap atau format jawaban tidak valid.");
+    throw new HttpError(400, isFormTest(test) ? "Isian belum lengkap atau formatnya tidak valid. Muat ulang halaman lalu periksa kembali." : "Jawaban tidak lengkap atau format jawaban tidak valid.");
   }
-  if (test === "data-diri" && !sameEmail((body.answers as PersonalDataForm).identitas.email, accountEmail)) {
+  if (isFormTest(test) && !sameEmail((body.answers as PersonalDataForm).identitas.email, accountEmail)) {
     throw new HttpError(400, "Email harus sama dengan email akun yang dipakai login.");
   }
   const start = body.startedAt;
@@ -42,6 +49,14 @@ export async function submitAssessment(db: Firestore, uid: string, test: TestId,
       tx.delete(draftRef);
       return { completed: true, alreadySubmitted: true };
     }
+    if (test === "biodata") {
+      // Second stage: completes the document created by Data Awal; submittedAt keeps the first submission time.
+      if (!isCompletedSession("data-diri", existing.data(), uid)) throw new HttpError(409, "Kirim Data Awal terlebih dahulu.");
+      tx.delete(draftRef);
+      if (isCompletedSession(test, existing.data(), uid)) return { completed: true, alreadySubmitted: true };
+      tx.update(target, { ...storedForm(body.answers as PersonalDataForm, accountEmail), biodataSubmittedAt: FieldValue.serverTimestamp() });
+      return { completed: true, alreadySubmitted: false };
+    }
     if (existing.exists) {
       if (!isCompletedSession(test, existing.data(), uid)) throw new HttpError(409, "Hasil tersimpan perlu diperiksa tim HCGA; jangan mengulang tes.");
       tx.delete(draftRef);
@@ -55,11 +70,8 @@ export async function submitAssessment(db: Firestore, uid: string, test: TestId,
     const base = { candidateId: uid, submittedAt: FieldValue.serverTimestamp(), hasSubmitted: true, schemaVersion: 2, scoreSource: "server" };
     let result: Record<string, unknown>;
     if (test === "data-diri") {
-      // Only the validated form sections are stored, with ID numbers normalized to digits. Ownership, status,
-      // the account email, and the declaration date (server clock, Asia/Jakarta) are set here.
-      const form = normalizePersonalData(body.answers as PersonalDataForm);
       result = {
-        ...form, identitas: { ...form.identitas, email: accountEmail }, pernyataan: { ...form.pernyataan, tanggal: todayInJakarta() },
+        ...storedForm(body.answers as PersonalDataForm, accountEmail),
         candidateId: uid, hasSubmitted: true, submittedAt: FieldValue.serverTimestamp(), schemaVersion: 1,
       };
     }
@@ -95,7 +107,8 @@ export async function saveDraft(db: Firestore, uid: string, test: TestId, body: 
       tx.get(ref), tx.get(db.doc(`${COLLECTIONS[test]}/${uid}`)),
       test === "hexaco" ? tx.get(db.doc(`hexacoCandidates/${uid}`)) : Promise.resolve(null),
     ]);
-    if (final.exists || candidate?.data()?.hasSubmitted === true) throw new HttpError(409, "Tes ini sudah dikirim. Muat ulang halaman.");
+    const submitted = test === "biodata" ? isCompletedSession(test, final.data(), uid) : final.exists;
+    if (submitted || candidate?.data()?.hasSubmitted === true) throw new HttpError(409, isFormTest(test) ? "Formulir ini sudah dikirim. Muat ulang halaman." : "Tes ini sudah dikirim. Muat ulang halaman.");
     const revision = current.data()?.revision ?? 0;
     const payload = JSON.stringify(body.data);
     // A retried backup with an identical payload is safe even if its response was lost.
