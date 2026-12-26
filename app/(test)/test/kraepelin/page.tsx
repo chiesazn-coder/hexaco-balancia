@@ -5,6 +5,8 @@ import { GRID } from "@/lib/kraepelin/grid";
 import type { KraepelinScore } from "@/lib/kraepelin/scorer";
 import { User, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore/lite";
+import { DATA_DIRI_PATH } from "@/lib/navigation/guards";
+import { mustFillDataDiri } from "../../data-diri-gate";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -86,6 +88,12 @@ export default function KraepelinPage() {
 
         await restoreBackup(currentUser.uid, "kraepelin");
         if (!active) return;
+        const dataDiriRequired = await mustFillDataDiri(currentUser.uid, "kraepelin");
+        if (!active) return;
+        if (dataDiriRequired) {
+          router.replace(DATA_DIRI_PATH);
+          return;
+        }
         const restored = parseProgress(readBackup(currentUser.uid, "kraepelin"), Date.now());
         setUser(currentUser);
         setIsChecking(false);

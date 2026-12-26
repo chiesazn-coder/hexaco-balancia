@@ -9,6 +9,8 @@ import { DISC_GROUPS, DISC_TOTAL_GROUPS } from "@/lib/disc/questions";
 import type { DiscAnswer, DiscStatementNo } from "@/lib/types/disc";
 import { User, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore/lite";
+import { DATA_DIRI_PATH } from "@/lib/navigation/guards";
+import { mustFillDataDiri } from "../../data-diri-gate";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -133,6 +135,12 @@ export default function DiscPage() {
 
         await restoreBackup(currentUser.uid, "disc");
         if (!active) return;
+        const dataDiriRequired = await mustFillDataDiri(currentUser.uid, "disc");
+        if (!active) return;
+        if (dataDiriRequired) {
+          router.replace(DATA_DIRI_PATH);
+          return;
+        }
         const restored = readProgress(currentUser.uid);
         picksRef.current = restored.picks;
         startedAtRef.current = restored.startedAt;

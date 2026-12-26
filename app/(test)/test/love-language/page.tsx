@@ -10,6 +10,8 @@ import type { LoveLanguageLetter } from "@/lib/types/love-language";
 import { CheckIcon } from "@heroicons/react/24/solid";
 import { User, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore/lite";
+import { DATA_DIRI_PATH } from "@/lib/navigation/guards";
+import { mustFillDataDiri } from "../../data-diri-gate";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -120,6 +122,12 @@ export default function LoveLanguagePage() {
 
         await restoreBackup(currentUser.uid, "love-language");
         if (!active) return;
+        const dataDiriRequired = await mustFillDataDiri(currentUser.uid, "love-language");
+        if (!active) return;
+        if (dataDiriRequired) {
+          router.replace(DATA_DIRI_PATH);
+          return;
+        }
         const restored = readProgress(currentUser.uid);
         picksRef.current = restored.picks;
         startedAtRef.current = restored.startedAt;

@@ -3,8 +3,8 @@
 import { isProfileComplete } from "@/lib/assessment/profile";
 import { testCardState } from "@/lib/assessment/progress";
 import { auth, db } from "@/lib/firebase";
-import { guardRedirect } from "@/lib/navigation/guards";
-import { ArrowRightIcon, ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
+import { DATA_DIRI_PATH, guardRedirect, isDataDiriRequired } from "@/lib/navigation/guards";
+import { ArrowRightIcon, ClipboardDocumentListIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore/lite";
@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import DataDiriCard, { useDataDiriStatus } from "../DataDiriCard";
 import { VISIBLE_SUB_TESTS, type SubTestStatus, loadTestStatuses } from "../subtests";
 
-// Beranda kandidat: pintu masuk ke rangkaian psikotes dan formulir Data Diri.
+// Beranda kandidat: formulir Data Diri dulu, lalu rangkaian psikotes (terkunci sampai Data Diri terkirim).
 // Sengaja tidak mengalihkan ke hub/halaman terima kasih, agar kandidat yang sudah menyelesaikan semua tes
 // tidak ter-logout otomatis hanya karena masuk kembali.
 export default function BerandaPage() {
@@ -80,6 +80,8 @@ export default function BerandaPage() {
   const total = VISIBLE_SUB_TESTS.length;
   const completedCount = statuses ? statuses.filter((status) => status === "completed").length : 0;
   const cardState = statuses ? testCardState(statuses) : null;
+  // Tes yang sudah pernah dimulai tetap terbuka, apa pun status Data Diri.
+  const testsBlocked = statuses !== null && isDataDiriRequired(dataDiri === "submitted", statuses);
 
   return (
     <main className="min-h-[calc(100vh-65px)] bg-[#f6f3ec]">
@@ -88,11 +90,14 @@ export default function BerandaPage() {
         <h1 className="mt-1 text-4xl font-extrabold tracking-tight text-primary sm:text-5xl">Beranda</h1>
 
         <div className="mt-10 space-y-5">
+          <DataDiriCard status={dataDiri} onOpen={() => router.push(DATA_DIRI_PATH)} />
+
           <section className="relative overflow-hidden rounded-[1.75rem] bg-primary p-8 shadow-[0_24px_60px_rgba(6,59,130,.18)] sm:p-10">
             <div className="flex items-center gap-4">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-white"><ClipboardDocumentListIcon className="h-6 w-6" aria-hidden="true" /></span>
               <div>
-                <h2 className="text-2xl font-extrabold tracking-tight text-white">Tes Psikotes</h2>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#f4a57f]">Langkah 2</p>
+                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white">Tes Psikotes</h2>
                 <p className="text-sm text-white/70">{statuses ? completedCount + " dari " + total + " tes selesai" : total + " tes"}</p>
               </div>
             </div>
@@ -105,6 +110,13 @@ export default function BerandaPage() {
                 </div>
               ) : cardState === null ? (
                 <p className="text-sm text-white/70">Memeriksa progres tes...</p>
+              ) : testsBlocked && dataDiri === "loading" ? (
+                <p className="text-sm text-white/70">Memeriksa data diri...</p>
+              ) : testsBlocked ? (
+                <p className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <LockClosedIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  {dataDiri === "error" ? "Tes dapat dibuka setelah status Data Diri berhasil dimuat." : "Kirim Data Diri terlebih dahulu untuk membuka tes."}
+                </p>
               ) : cardState === "done" ? (
                 // Tanpa tombol: membuka hub saat semua tes selesai akan mengalihkan ke halaman terima kasih lalu logout.
                 <p className="flex items-center gap-2 text-base font-bold text-white">
@@ -119,8 +131,6 @@ export default function BerandaPage() {
               )}
             </div>
           </section>
-
-          <DataDiriCard status={dataDiri} onOpen={() => router.push("/test/data-diri")} />
         </div>
       </div>
     </main>

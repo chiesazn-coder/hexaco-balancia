@@ -8,6 +8,8 @@ import type { Response } from "@/lib/types/hexaco";
 import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import { User, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore/lite";
+import { DATA_DIRI_PATH } from "@/lib/navigation/guards";
+import { mustFillDataDiri } from "../../data-diri-gate";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -62,6 +64,12 @@ export default function TestPage() {
         const storageKey = `hexacoResponses:${currentUser.uid}`;
         await restoreBackup(currentUser.uid, "hexaco");
         if (!active) return;
+        const dataDiriRequired = await mustFillDataDiri(currentUser.uid, "hexaco");
+        if (!active) return;
+        if (dataDiriRequired) {
+          router.replace(DATA_DIRI_PATH);
+          return;
+        }
         const backup = readBackup(currentUser.uid, "hexaco");
         if (backup) {
           try {

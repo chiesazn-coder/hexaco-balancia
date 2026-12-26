@@ -2,13 +2,14 @@
 
 import { isProfileComplete } from "@/lib/assessment/profile";
 import { auth, db } from "@/lib/firebase";
-import { guardRedirect } from "@/lib/navigation/guards";
+import { guardRedirect, isDataDiriRequired } from "@/lib/navigation/guards";
 import { ArrowRightIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import { CheckIcon } from "@heroicons/react/24/solid";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore/lite";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { loadDataDiriSubmitted } from "../data-diri-gate";
 import { VISIBLE_SUB_TESTS, SubTestStatus, loadTestStatuses } from "../subtests";
 
 // Sementara nonaktif (masih ditinjau HR): semua tes yang belum selesai bebas dibuka. Ubah ke true agar tes lain
@@ -37,11 +38,16 @@ export default function TestHubPage() {
           router.replace(profileTarget);
           return;
         }
-        const next = await loadTestStatuses(currentUser.uid);
+        const [next, dataDiriSubmitted] = await Promise.all([loadTestStatuses(currentUser.uid), loadDataDiriSubmitted(currentUser.uid)]);
         if (!active) return;
-        const doneTarget = guardRedirect("test-hub", { signedIn: true, profileComplete: true, allTestsDone: next.every((status) => status === "completed") });
-        if (doneTarget) {
-          router.replace(doneTarget);
+        const target = guardRedirect("test-hub", {
+          signedIn: true,
+          profileComplete: true,
+          allTestsDone: next.every((status) => status === "completed"),
+          dataDiriRequired: isDataDiriRequired(dataDiriSubmitted, next),
+        });
+        if (target) {
+          router.replace(target);
           return;
         }
         setStatuses(next);

@@ -14,7 +14,7 @@ import { DATA_DIRI_WIDTH } from "./test/data-diri/layout-width";
 
 // Tes berwaktu: timer dihitung dari tenggat, jadi tetap berjalan walau peserta meninggalkan halaman.
 const TIMED_TESTS = ["/test/ist", "/test/kraepelin"];
-// Formulir Data Diri dibuka lewat link terpisah (bukan dari daftar tes), jadi tombolnya "Keluar".
+// Formulir Data Diri dibuka dari beranda atau link (bukan dari daftar tes), jadi tombolnya "Keluar".
 const DATA_DIRI_PATH = "/test/data-diri";
 
 export default function TestHeader() {

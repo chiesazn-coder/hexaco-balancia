@@ -12,7 +12,7 @@ import {
   type PersonalDataIssue,
 } from "@/lib/assessment/personal-data";
 import { isProfileComplete } from "@/lib/assessment/profile";
-import { HOME_PATH } from "@/lib/assessment/progress";
+import { HOME_PATH, testCardState } from "@/lib/assessment/progress";
 import { isCompletedSession } from "@/lib/assessment/validation";
 import { auth, db } from "@/lib/firebase";
 import { guardRedirect } from "@/lib/navigation/guards";
@@ -27,6 +27,7 @@ import LainLainStep from "./steps/LainLainStep";
 import { InternStep, MinatStep, SosialStep } from "./steps/MinatSosialInternStep";
 import PendidikanStep from "./steps/PendidikanStep";
 import { PekerjaanStep, ReferensiStep } from "./steps/PekerjaanReferensiStep";
+import { loadTestStatuses } from "../../subtests";
 import { SAVE_DATA_DIRI_DRAFT_EVENT } from "./events";
 import { DATA_DIRI_COLUMNS, DATA_DIRI_WIDTH } from "./layout-width";
 import { STEP_INFO, StepMobileNav, StepSidebar, type NavStatus } from "./StepNav";
@@ -73,6 +74,21 @@ export default function DataDiriPage() {
   const formRef = useRef<PersonalDataForm | null>(null);
   const stepRef = useRef(0);
   const topRef = useRef<HTMLDivElement>(null);
+  // null = belum diketahui (atau gagal dibaca): layar akhir hanya menawarkan Beranda. Hub tidak ditawarkan bila
+  // semua tes selesai, karena hub akan mengalihkan ke halaman terima kasih lalu logout.
+  const [testsRemaining, setTestsRemaining] = useState<boolean | null>(null);
+  const isSent = view === "submitted" || view === "done";
+
+  useEffect(() => {
+    if (!user || !isSent) return;
+    let active = true;
+    loadTestStatuses(user.uid)
+      .then((statuses) => { if (active) setTestsRemaining(testCardState(statuses) !== "done"); })
+      .catch((readError) => console.error(readError));
+    return () => {
+      active = false;
+    };
+  }, [user, isSent]);
 
   useEffect(() => {
     let active = true;
@@ -215,18 +231,22 @@ export default function DataDiriPage() {
     return <CenteredMessage><p className="text-sm font-medium text-slate-500">Menyiapkan formulir...</p></CenteredMessage>;
   }
 
-  if (view === "submitted" || view === "done") {
+  if (isSent) {
     return (
       <CenteredMessage>
         <section className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-[0_18px_60px_rgba(6,59,130,.09)] sm:p-10">
           <h1 className="text-2xl font-bold tracking-tight text-primary">{view === "done" ? "Terima kasih." : "Data diri sudah terkirim."}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             {view === "done"
-              ? "Data diri Anda telah tersimpan. Tim HCGA PT Balancia akan menghubungi Anda untuk proses selanjutnya."
+              ? "Data diri Anda telah tersimpan." + (testsRemaining === true
+                ? " Langkah berikutnya: kerjakan Tes Psikotes."
+                : testsRemaining === false ? " Tim HCGA PT Balancia akan menghubungi Anda untuk proses selanjutnya." : "")
               : "Data diri hanya dapat dikirim satu kali. Hubungi tim HCGA PT Balancia bila ada data yang perlu diperbaiki."}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <button type="button" onClick={() => router.push(HOME_PATH)} className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#052f68]">Kembali ke Beranda</button>
+            <button type="button" onClick={() => router.push(testsRemaining ? "/test-hub" : HOME_PATH)} className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#052f68]">
+              {testsRemaining ? "Lanjut ke Tes Psikotes" : "Kembali ke Beranda"}
+            </button>
             <button type="button" onClick={() => void handleSignOut()} disabled={isSigningOut} className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60">
               {isSigningOut ? "Keluar..." : "Keluar"}
             </button>

@@ -16,7 +16,7 @@ export default function ThankYouPage() {
   const router = useRouter();
   const [isVerified, setIsVerified] = useState(false);
   const [error, setError] = useState("");
-  // Pengingat Data Diri (opsional). Dibaca sebelum logout karena setelah logout data tidak bisa dibaca lagi.
+  // Pengingat Data Diri bagi kandidat yang memulai tes sebelum Data Diri diwajibkan. Dibaca sebelum logout karena setelah logout data tidak bisa dibaca lagi.
   const [dataDiriSubmitted, setDataDiriSubmitted] = useState(true);
 
   useEffect(() => {

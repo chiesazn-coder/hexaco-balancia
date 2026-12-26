@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { postLoginDestination } from "../lib/assessment/progress";
-import { DATA_DIRI_PATH, afterRegisterDestination, guardRedirect, type GuardedPage } from "../lib/navigation/guards";
+import { DATA_DIRI_PATH, afterRegisterDestination, guardRedirect, isDataDiriRequired, type GuardedPage } from "../lib/navigation/guards";
 import { safeNextPath } from "../lib/navigation/next-path";
 
 const NEXT_DATA_DIRI = "?next=%2Ftest%2Fdata-diri";
-const signedIn = (profileComplete: boolean, extra: { allTestsDone?: boolean; next?: string | null } = {}) =>
+const signedIn = (profileComplete: boolean, extra: { allTestsDone?: boolean; dataDiriRequired?: boolean; next?: string | null } = {}) =>
   ({ signedIn: true as const, profileComplete, ...extra });
 
 describe("tabel pengalihan: login", () => {
@@ -82,6 +82,30 @@ describe("tabel pengalihan: hub", () => {
     assert.equal(guardRedirect("test-hub", signedIn(true)), null);
     assert.equal(guardRedirect("test-hub", signedIn(true, { allTestsDone: false })), null);
     assert.equal(guardRedirect("test-hub", signedIn(true, { allTestsDone: true })), "/thankyou");
+  });
+});
+
+describe("Data Diri wajib sebelum tes", () => {
+  test("belum terkirim dan belum ada tes yang dimulai -> wajib", () => {
+    assert.equal(isDataDiriRequired(false, ["available", "available"]), true);
+  });
+
+  test("sudah terkirim -> tes terbuka", () => {
+    assert.equal(isDataDiriRequired(true, ["available", "available"]), false);
+  });
+
+  test("kandidat yang sudah memulai atau menyelesaikan tes tetap boleh melanjutkan", () => {
+    assert.equal(isDataDiriRequired(false, ["in_progress", "available"]), false);
+    assert.equal(isDataDiriRequired(false, ["available", "completed"]), false);
+    assert.equal(isDataDiriRequired(false, ["completed", "completed"]), false);
+  });
+
+  test("hub -> formulir; profil tetap didahulukan; formulir dan beranda tidak dialihkan", () => {
+    assert.equal(guardRedirect("test-hub", signedIn(true, { dataDiriRequired: true })), DATA_DIRI_PATH);
+    assert.equal(guardRedirect("test-hub", signedIn(true, { dataDiriRequired: false })), null);
+    assert.equal(guardRedirect("test-hub", signedIn(false, { dataDiriRequired: true })), "/profile");
+    assert.equal(guardRedirect("data-diri", signedIn(true, { dataDiriRequired: true })), null);
+    assert.equal(guardRedirect("beranda", signedIn(true, { dataDiriRequired: true })), null);
   });
 });
 
