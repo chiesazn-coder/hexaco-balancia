@@ -33,9 +33,12 @@ export async function submitAssessment(db: Firestore, uid: string, test: TestId,
     throw new HttpError(400, "Email harus sama dengan email akun yang dipakai login.");
   }
   const start = body.startedAt;
-  if (start !== undefined && start !== null && !(typeof start === "number" && Number.isFinite(start) && start > 0 && start <= Date.now())) {
+  if (start !== undefined && start !== null && !(typeof start === "number" && Number.isFinite(start) && start > 0)) {
     throw new HttpError(400, "Waktu mulai tidak valid.");
   }
+  // A device clock that runs fast puts the start time in the future. The official start time comes from the
+  // server, so drop the device value instead of rejecting a finished test.
+  const clientStart = typeof start === "number" && start <= Date.now() ? start : null;
   const target = db.doc(`${COLLECTIONS[test]}/${uid}`);
   const candidateRef = db.doc(`hexacoCandidates/${uid}`);
   const draftRef = progressRef(db, uid, test);
@@ -83,7 +86,7 @@ export async function submitAssessment(db: Firestore, uid: string, test: TestId,
     };
     else result = { ...base, answers: body.answers, ...(["disc", "love-language"].includes(test) ? {
       startedAt: draft.data()?.createdAt ?? FieldValue.serverTimestamp(),
-      ...(typeof start === "number" ? { clientStartedAt: Timestamp.fromMillis(start) } : {}),
+      ...(clientStart !== null ? { clientStartedAt: Timestamp.fromMillis(clientStart) } : {}),
     } : {}) };
     tx.create(target, result);
     if (test === "hexaco") tx.update(candidateRef, { hasSubmitted: true, sessionId: uid });

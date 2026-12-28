@@ -88,7 +88,8 @@ describe("API asesmen (Firestore Emulator)", { skip: !emulator && "FIRESTORE_EMU
     await rejects(submitAssessment(db, uid, "papi", { answers: papi().map(() => "c") }), 400);
     await rejects(submitAssessment(db, uid, "disc", { answers: disc().map(a => ({ ...a, l: a.m })) }), 400);
     await rejects(submitAssessment(db, uid, "love-language", { answers: love().map(() => "Z") }), 400);
-    await rejects(submitAssessment(db, uid, "papi", { answers: papi(), startedAt: Date.now() + 60_000 }), 400);
+    await rejects(submitAssessment(db, uid, "papi", { answers: papi(), startedAt: -1 }), 400);
+    await rejects(submitAssessment(db, uid, "disc", { answers: disc(), startedAt: "kemarin" }), 400);
     assert.equal((await db.doc(`papiSessions/${uid}`).get()).exists, false);
   });
 
@@ -120,6 +121,20 @@ describe("API asesmen (Firestore Emulator)", { skip: !emulator && "FIRESTORE_EMU
     const saved = (await db.doc(`loveLanguageSessions/${uid}`).get()).data()!;
     assert.ok(saved.startedAt.toDate() instanceof Date);
     assert.ok(saved.clientStartedAt.toDate() instanceof Date);
+  });
+
+  test("jam perangkat terlalu cepat: DISC dan Love Language tetap diterima, waktu perangkat diabaikan", async () => {
+    const uid = await candidate();
+    for (const [test, answers, collection] of [["disc", disc(), "discSessions"], ["love-language", love(), "loveLanguageSessions"]] as const) {
+      const startedAt = Date.now() + 13 * 60_000;
+      const draftAnswers = test === "disc" ? disc().map(({ m, l }) => ({ m, l })) : love().map(() => 0);
+      await saveDraft(db, uid, test, { revision: 0, data: { answers: draftAnswers, startedAt } });
+      const draftCreatedAt = (await progressRef(db, uid, test).get()).data()!.createdAt;
+      await submitAssessment(db, uid, test, { answers, startedAt });
+      const saved = (await db.doc(`${collection}/${uid}`).get()).data()!;
+      assert.ok(saved.startedAt.isEqual(draftCreatedAt));
+      assert.equal("clientStartedAt" in saved, false);
+    }
   });
 
   test("cadangan progres: revisi, retry aman, konflik dua tab, dan dihapus setelah submit", async () => {
